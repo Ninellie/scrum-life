@@ -1,0 +1,7 @@
+.vscode
+.idea
+.vs
+.env
+.env.*
+!.env.example
+*.log

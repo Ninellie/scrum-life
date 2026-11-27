@@ -1,0 +1,9 @@
+name: scrum-life
+
+services:
+  web:
+    build:
+      context: ./apps/web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
