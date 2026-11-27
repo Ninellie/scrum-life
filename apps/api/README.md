@@ -42,3 +42,12 @@ Validation
 - All input is validated on the backend. Frontend checks are only for convenience.
 - FluentValidation: one validator class per input DTO.
 - Uniqueness is additionally enforced by unique database indexes.
+
+Technical fields
+
+- Every table has the mandatory technical fields `created_at`, `updated_at`, `created_by` and `updated_by`.
+- `created_by` and `updated_by` hold the id of the user who performed the action.
+
+Time
+
+- The backend always works with time in UTC only: it stores, compares and returns it in UTC. Conversion to a local time zone is the client's responsibility.
