@@ -1,8 +1,36 @@
 export const en = {
   nav: {
     wallet: "Wallet",
+    sprints: "Sprints",
+  },
+  common: {
+    delete: "Delete",
+    deleteQuestion: "Delete?",
+    cancel: "Cancel",
+    edit: "Edit",
+    save: "Save",
+    loadMore: "Load more",
+    error: "Failed to load data",
+  },
+  sprints: {
+    create: "Create sprint",
+    interval: "Sprint interval",
+    lengthLabel: "Sprint length, weeks",
+    emptyTitle: "No sprints yet",
+    emptyDescription: "Create your first sprint. It starts on the Monday of the current week",
+    noCurrentTitle: "There is no active sprint",
+    noCurrentDescription: "Create the next sprint to get started",
+    dayOf: "Day {{day}} of {{total}}",
+    status: {
+      current: "Current",
+      upcoming: "Upcoming",
+      past: "Finished",
+    },
+    weeks_one: "{{count}} week",
+    weeks_other: "{{count}} weeks",
   },
   header: {
+    currentSprint: "Current sprint",
     logout: "Log out",
     theme: "Toggle theme",
     language: "Language",

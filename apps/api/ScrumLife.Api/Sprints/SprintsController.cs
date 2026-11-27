@@ -130,6 +130,35 @@ public class SprintsController : ApiControllerBase
         return CreatedAtAction(nameof(Get), new { id = sprint.Id }, ToDto(sprint));
     }
 
+    /// <summary>Changes the interval of a sprint. It must start on a Monday and end on a Sunday.</summary>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<SprintDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Update(Guid id, UpdateSprintRequest request, CancellationToken cancellationToken)
+    {
+        var sprint = await _db.Sprints.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (sprint is null)
+        {
+            return SprintNotFound();
+        }
+
+        sprint.StartDate = request.StartDate;
+        sprint.EndDate = request.EndDate;
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsOverlap(exception))
+        {
+            return ProblemResult(StatusCodes.Status409Conflict, "The sprint overlaps an existing sprint.");
+        }
+
+        return Ok(ToDto(sprint));
+    }
+
     /// <summary>Deletes a sprint.</summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

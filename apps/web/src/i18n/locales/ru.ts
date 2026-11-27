@@ -1,8 +1,38 @@
 export const ru = {
   nav: {
     wallet: "Кошелёк",
+    sprints: "Спринты",
+  },
+  common: {
+    delete: "Удалить",
+    deleteQuestion: "Удалить?",
+    cancel: "Отмена",
+    edit: "Редактировать",
+    save: "Сохранить",
+    loadMore: "Показать ещё",
+    error: "Не удалось загрузить данные",
+  },
+  sprints: {
+    create: "Создать спринт",
+    interval: "Интервал спринта",
+    lengthLabel: "Длина спринта, недель",
+    emptyTitle: "Спринтов пока нет",
+    emptyDescription: "Создайте первый спринт, он начнётся с понедельника текущей недели",
+    noCurrentTitle: "Сейчас нет активного спринта",
+    noCurrentDescription: "Создайте следующий спринт, чтобы начать",
+    dayOf: "День {{day}} из {{total}}",
+    status: {
+      current: "Текущий",
+      upcoming: "Предстоящий",
+      past: "Завершён",
+    },
+    weeks_one: "{{count}} неделя",
+    weeks_few: "{{count}} недели",
+    weeks_many: "{{count}} недель",
+    weeks_other: "{{count}} недели",
   },
   header: {
+    currentSprint: "Текущий спринт",
     logout: "Выйти",
     theme: "Сменить тему",
     language: "Язык",

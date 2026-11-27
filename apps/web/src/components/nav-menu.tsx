@@ -1,5 +1,5 @@
 import type { ComponentType } from "react"
-import { WalletIcon } from "lucide-react"
+import { CalendarRangeIcon, WalletIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { NavLink } from "react-router"
 
@@ -18,6 +18,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/wallet", labelKey: "nav.wallet", icon: WalletIcon },
+  { to: "/sprints", labelKey: "nav.sprints", icon: CalendarRangeIcon },
 ]
 
 export function NavMenu() {

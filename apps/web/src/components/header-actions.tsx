@@ -1,5 +1,12 @@
-import { DoorOpenIcon, LanguagesIcon, MoonIcon, SunIcon } from "lucide-react"
+import {
+  CalendarCheckIcon,
+  DoorOpenIcon,
+  LanguagesIcon,
+  MoonIcon,
+  SunIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
 
 import { useLogout } from "@/auth/use-auth"
 import { useTheme } from "@/components/theme-provider"
@@ -27,6 +34,19 @@ export function HeaderActions({ showLogout }: { showLogout: boolean }) {
 
   return (
     <div className="fixed top-4 right-4 z-10 flex gap-2">
+      {showLogout ? (
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          aria-label={t("header.currentSprint")}
+          asChild
+        >
+          <Link to="/sprints/current">
+            <CalendarCheckIcon />
+          </Link>
+        </Button>
+      ) : null}
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

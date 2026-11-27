@@ -1,0 +1,116 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+
+import { ApiError, unwrap } from "@/api/api-error"
+import { api } from "@/api/client"
+import type { components } from "@/api/schema"
+
+export type Sprint = components["schemas"]["SprintDto"]
+
+const PAGE_SIZE = 20
+
+export const sprintKeys = {
+  all: ["sprints"] as const,
+  list: ["sprints", "list"] as const,
+  detail: (id: string) => ["sprints", "detail", id] as const,
+  settings: ["settings"] as const,
+}
+
+export function useSprintList() {
+  return useInfiniteQuery({
+    queryKey: sprintKeys.list,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/api/sprints", {
+          params: {
+            query: { cursor: pageParam, limit: PAGE_SIZE, sort: "-startDate" },
+          },
+        })
+      ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+  })
+}
+
+async function fetchSprint(id: string): Promise<Sprint | null> {
+  try {
+    if (id === "current") {
+      return await unwrap(api.GET("/api/sprints/current"))
+    }
+
+    return await unwrap(
+      api.GET("/api/sprints/{id}", { params: { path: { id } } })
+    )
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+export function useSprint(id: string) {
+  return useQuery({
+    queryKey: sprintKeys.detail(id),
+    queryFn: () => fetchSprint(id),
+  })
+}
+
+export function useCreateSprint() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/sprints")),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sprintKeys.all }),
+  })
+}
+
+export function useUpdateSprint() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (variables: { id: string; startDate: string; endDate: string }) =>
+      unwrap(
+        api.PUT("/api/sprints/{id}", {
+          params: { path: { id: variables.id } },
+          body: { startDate: variables.startDate, endDate: variables.endDate },
+        })
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sprintKeys.all }),
+  })
+}
+
+export function useDeleteSprint() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE("/api/sprints/{id}", { params: { path: { id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: sprintKeys.all }),
+  })
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: sprintKeys.settings,
+    queryFn: () => unwrap(api.GET("/api/users/me/settings")),
+  })
+}
+
+export function useUpdateSettings() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (sprintLengthWeeks: number) =>
+      unwrap(
+        api.PUT("/api/users/me/settings", { body: { sprintLengthWeeks } })
+      ),
+    onSuccess: (settings) =>
+      queryClient.setQueryData(sprintKeys.settings, settings),
+  })
+}

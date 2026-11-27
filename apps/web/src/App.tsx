@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 
 import { RequireAuth, RequireGuest } from "@/auth/auth-routes"
 import { AuthPage } from "@/pages/auth-page"
+import { SprintPage } from "@/pages/sprint-page"
+import { SprintsPage } from "@/pages/sprints-page"
 import { WalletPage } from "@/pages/wallet-page"
 
 export function App() {
@@ -18,6 +20,8 @@ export function App() {
         <Route element={<RequireAuth />}>
           <Route index element={<Navigate to="/wallet" replace />} />
           <Route path="wallet" element={<WalletPage />} />
+          <Route path="sprints" element={<SprintsPage />} />
+          <Route path="sprints/:id" element={<SprintPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
