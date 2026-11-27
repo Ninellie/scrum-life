@@ -8,7 +8,7 @@ export function AppLayout() {
   return (
     <TooltipProvider>
       <NavMenu />
-      <HeaderActions />
+      <HeaderActions showLogout />
       <main className="min-h-svh pl-20">
         <div className="p-6 pt-20">
           <Outlet />

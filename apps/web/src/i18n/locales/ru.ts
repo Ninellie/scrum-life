@@ -11,4 +11,17 @@ export const ru = {
     ru: "Русский",
     en: "English",
   },
+  auth: {
+    loginTitle: "Вход",
+    loginDescription: "Введите имя пользователя и пароль",
+    loginSubmit: "Войти",
+    registerTitle: "Регистрация",
+    registerDescription: "Создайте аккаунт, чтобы начать",
+    registerSubmit: "Зарегистрироваться",
+    userName: "Имя пользователя",
+    password: "Пароль",
+    confirmPassword: "Подтверждение пароля",
+    toLogin: "Уже есть аккаунт? Войти",
+    toRegister: "Нет аккаунта? Зарегистрироваться",
+  },
 }

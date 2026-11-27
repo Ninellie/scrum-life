@@ -1,6 +1,7 @@
 import { DoorOpenIcon, LanguagesIcon, MoonIcon, SunIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { useLogout } from "@/auth/use-auth"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,13 +15,10 @@ import { LANGUAGES, setLanguage, type Language } from "@/i18n"
 
 const FLOATING_BUTTON_CLASS = "bg-background/80 backdrop-blur"
 
-function handleLogout() {
-  // Авторизации пока нет: действие подключится вместе с ней.
-}
-
-export function HeaderActions() {
+export function HeaderActions({ showLogout }: { showLogout: boolean }) {
   const { t, i18n } = useTranslation()
   const { setTheme } = useTheme()
+  const logout = useLogout()
 
   function toggleTheme() {
     const isDark = document.documentElement.classList.contains("dark")
@@ -65,15 +63,18 @@ export function HeaderActions() {
         <SunIcon className="hidden dark:block" />
       </Button>
 
-      <Button
-        variant="outline"
-        size="icon-lg"
-        className={FLOATING_BUTTON_CLASS}
-        aria-label={t("header.logout")}
-        onClick={handleLogout}
-      >
-        <DoorOpenIcon />
-      </Button>
+      {showLogout ? (
+        <Button
+          variant="outline"
+          size="icon-lg"
+          className={FLOATING_BUTTON_CLASS}
+          aria-label={t("header.logout")}
+          disabled={logout.isPending}
+          onClick={() => logout.mutate()}
+        >
+          <DoorOpenIcon />
+        </Button>
+      ) : null}
     </div>
   )
 }

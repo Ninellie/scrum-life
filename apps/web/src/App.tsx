@@ -1,16 +1,25 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 
-import { AppLayout } from "@/components/app-layout"
+import { RequireAuth, RequireGuest } from "@/auth/auth-routes"
+import { AuthPage } from "@/pages/auth-page"
 import { WalletPage } from "@/pages/wallet-page"
 
 export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<AppLayout />}>
+        <Route element={<RequireGuest />}>
+          <Route path="login" element={<AuthPage key="login" mode="login" />} />
+          <Route
+            path="register"
+            element={<AuthPage key="register" mode="register" />}
+          />
+        </Route>
+        <Route element={<RequireAuth />}>
           <Route index element={<Navigate to="/wallet" replace />} />
           <Route path="wallet" element={<WalletPage />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )
