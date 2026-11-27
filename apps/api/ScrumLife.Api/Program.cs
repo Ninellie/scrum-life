@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ScrumLife.Api.Budget;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
 
@@ -105,6 +106,7 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
 });
 
+builder.Services.AddScoped<TransactionImporter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
 var app = builder.Build();

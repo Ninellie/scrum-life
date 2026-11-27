@@ -11,6 +11,17 @@ public abstract class ApiControllerBase : ControllerBase
         return Problem(detail: detail, statusCode: statusCode);
     }
 
+    protected ObjectResult FieldProblem(string field, string message)
+    {
+        var problem = new ValidationProblemDetails(new Dictionary<string, string[]> { [field] = [message] })
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Validation failed.",
+            Detail = "One or more fields are invalid.",
+        };
+        return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest };
+    }
+
     protected ObjectResult IdentityFailure(IdentityResult result)
     {
         if (result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName)))

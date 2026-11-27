@@ -1,0 +1,400 @@
+import { useState, type FormEvent } from "react"
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react"
+import { useTranslation } from "react-i18next"
+
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Spinner } from "@/components/ui/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { cn } from "@/lib/utils"
+
+export type PickerType = { value: string; label: string; marker: string }
+
+export type PickerItem = {
+  id: string
+  name: string
+  description?: string | null
+  type?: string
+}
+
+export type PickerFields = { name: string; description: string; type?: string }
+
+type EntityPickerProps = {
+  items: PickerItem[]
+  value: string | null
+  placeholder: string
+  clearLabel?: string
+  types?: PickerType[]
+  variant?: "outline" | "ghost"
+  size?: "default" | "xs"
+  invalid?: boolean
+  onChange: (id: string | null) => void
+  onCreate: (name: string, type?: string) => Promise<PickerItem>
+  onUpdate: (id: string, fields: PickerFields) => Promise<void>
+  onDelete: (id: string) => Promise<void>
+  "aria-label": string
+}
+
+type TypeToggleProps = {
+  types: PickerType[]
+  value: string | undefined
+  disabled?: boolean
+  onChange: (type: string) => void
+}
+
+function TypeToggle({ types, value, disabled, onChange }: TypeToggleProps) {
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      value={value ?? ""}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next) {
+          onChange(next)
+        }
+      }}
+    >
+      {types.map((type) => (
+        <ToggleGroupItem key={type.value} value={type.value}>
+          {type.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+type EditRowProps = {
+  item: PickerItem
+  types?: PickerType[]
+  isPending: boolean
+  onSave: (fields: PickerFields) => void
+  onCancel: () => void
+}
+
+function EditRow({ item, types, isPending, onSave, onCancel }: EditRowProps) {
+  const { t } = useTranslation()
+  const [name, setName] = useState(item.name)
+  const [description, setDescription] = useState(item.description ?? "")
+  const [type, setType] = useState(item.type)
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+    onSave({ name, description, type })
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={(event) => event.stopPropagation()}
+      className="flex flex-col gap-2 rounded-2xl bg-muted p-2"
+    >
+      <Input
+        autoFocus
+        value={name}
+        placeholder={t("budget.picker.name")}
+        aria-label={t("budget.picker.name")}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Input
+        value={description}
+        placeholder={t("budget.picker.description")}
+        aria-label={t("budget.picker.description")}
+        onChange={(event) => setDescription(event.target.value)}
+      />
+      {types ? (
+        <TypeToggle types={types} value={type} disabled={isPending} onChange={setType} />
+      ) : null}
+      <div className="flex justify-end gap-1">
+        <Button type="submit" size="icon-sm" aria-label={t("common.save")} disabled={isPending}>
+          {isPending ? <Spinner /> : <CheckIcon />}
+        </Button>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t("common.cancel")}
+          disabled={isPending}
+          onClick={onCancel}
+        >
+          <XIcon />
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+export function EntityPicker({
+  items,
+  value,
+  placeholder,
+  clearLabel,
+  types,
+  variant = "outline",
+  size = "default",
+  invalid,
+  onChange,
+  onCreate,
+  onUpdate,
+  onDelete,
+  "aria-label": ariaLabel,
+}: EntityPickerProps) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const selected = items.find((item) => item.id === value)
+  const trimmed = search.trim()
+  const canCreate =
+    trimmed.length > 0 &&
+    !items.some((item) => item.name.toLowerCase() === trimmed.toLowerCase())
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    setSearch("")
+    setEditingId(null)
+    setConfirmingId(null)
+    setError(null)
+  }
+
+  async function run(action: () => Promise<void>) {
+    setIsPending(true)
+    setError(null)
+    try {
+      await action()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught))
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  function select(id: string | null) {
+    onChange(id)
+    handleOpenChange(false)
+  }
+
+  function handleCreate(type?: string) {
+    void run(async () => {
+      const created = await onCreate(trimmed, type)
+      select(created.id)
+    })
+  }
+
+  function handleUpdate(id: string, fields: PickerFields) {
+    void run(async () => {
+      await onUpdate(id, fields)
+      setEditingId(null)
+    })
+  }
+
+  function handleDelete(id: string) {
+    void run(async () => {
+      await onDelete(id)
+      setConfirmingId(null)
+      if (id === value) {
+        onChange(null)
+      }
+    })
+  }
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant={variant}
+          size={size}
+          role="combobox"
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          aria-invalid={invalid}
+          className="w-full justify-between font-normal"
+        >
+          <span className={cn("truncate", !selected && "text-muted-foreground")}>
+            {selected?.name ?? placeholder}
+          </span>
+          <ChevronsUpDownIcon className="text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-0" align="start">
+        <Command>
+          <CommandInput
+            value={search}
+            placeholder={t("budget.picker.search")}
+            onValueChange={setSearch}
+          />
+          <CommandList>
+            <CommandGroup>
+              {clearLabel && !search ? (
+                <CommandItem value="__clear__" onSelect={() => select(null)}>
+                  <span className="text-muted-foreground">{clearLabel}</span>
+                </CommandItem>
+              ) : null}
+
+              {items.map((item) =>
+                editingId === item.id ? (
+                  <EditRow
+                    key={item.id}
+                    item={item}
+                    types={types}
+                    isPending={isPending}
+                    onSave={(fields) => handleUpdate(item.id, fields)}
+                    onCancel={() => setEditingId(null)}
+                  />
+                ) : (
+                  <CommandItem
+                    key={item.id}
+                    value={`${item.name} ${item.id}`}
+                    onSelect={() => select(item.id)}
+                  >
+                    <CheckIcon className={cn(item.id === value ? "opacity-100" : "opacity-0")} />
+                    {types?.find((type) => type.value === item.type) ? (
+                      <span
+                        className={cn(
+                          "w-3 text-center font-semibold",
+                          item.type === "income" ? "text-positive" : "text-muted-foreground"
+                        )}
+                        title={types.find((type) => type.value === item.type)?.label}
+                      >
+                        {types.find((type) => type.value === item.type)?.marker}
+                      </span>
+                    ) : null}
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{item.name}</span>
+                      {item.description ? (
+                        <span className="truncate text-xs font-normal text-muted-foreground">
+                          {item.description}
+                        </span>
+                      ) : null}
+                    </div>
+                    {confirmingId === item.id ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="destructive"
+                          disabled={isPending}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            handleDelete(item.id)
+                          }}
+                        >
+                          {isPending ? <Spinner /> : null}
+                          {t("common.delete")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          disabled={isPending}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setConfirmingId(null)
+                          }}
+                        >
+                          {t("common.cancel")}
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center">
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={t("common.edit")}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setError(null)
+                            setEditingId(item.id)
+                          }}
+                        >
+                          <PencilIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={t("common.delete")}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setError(null)
+                            setConfirmingId(item.id)
+                          }}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </div>
+                    )}
+                  </CommandItem>
+                )
+              )}
+
+              {canCreate && types ? (
+                <div className="flex flex-col gap-2 rounded-2xl px-3 py-2">
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    {isPending ? <Spinner /> : <PlusIcon />}
+                    <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>
+                  </span>
+                  <div className="flex gap-1">
+                    {types.map((type) => (
+                      <Button
+                        key={type.value}
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={() => handleCreate(type.value)}
+                      >
+                        {type.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {canCreate && !types ? (
+                <CommandItem
+                  forceMount
+                  value={`__create__ ${trimmed}`}
+                  disabled={isPending}
+                  onSelect={() => handleCreate()}
+                >
+                  {isPending ? <Spinner /> : <PlusIcon />}
+                  <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>
+                </CommandItem>
+              ) : null}
+            </CommandGroup>
+
+            {items.length === 0 && !canCreate ? (
+              <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+                {t("budget.picker.empty")}
+              </p>
+            ) : null}
+          </CommandList>
+        </Command>
+        {error ? <p className="px-3 pb-3 text-sm text-destructive">{error}</p> : null}
+      </PopoverContent>
+    </Popover>
+  )
+}

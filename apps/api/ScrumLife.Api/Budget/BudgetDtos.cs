@@ -1,0 +1,32 @@
+namespace ScrumLife.Api.Budget;
+
+public record CategoryDto(Guid Id, string Name, CategoryType Type, string? Description);
+
+public record PlaceDto(Guid Id, string Name, string? Description);
+
+public record TransactionDto(
+    Guid Id,
+    DateOnly Date,
+    decimal Amount,
+    string? Name,
+    CategoryType Type,
+    Guid CategoryId,
+    Guid? PlaceId,
+    string? Note);
+
+public record CategoryTotalDto(Guid CategoryId, CategoryType Type, decimal Total);
+
+public record BudgetSummaryDto(
+    decimal Income,
+    decimal Expense,
+    decimal Balance,
+    IReadOnlyList<CategoryTotalDto> Categories);
+
+public record ImportErrorDto(int Row, string Field, string Message);
+
+public record ImportReportDto(
+    bool Committed,
+    int Imported,
+    int CategoriesCreated,
+    int PlacesCreated,
+    IReadOnlyList<ImportErrorDto> Errors);

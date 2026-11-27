@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using ScrumLife.Api.Budget;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Settings;
 using ScrumLife.Api.Sprints;
@@ -24,6 +25,12 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<Sprint> Sprints => Set<Sprint>();
 
     public DbSet<UserSettings> Settings => Set<UserSettings>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Place> Places => Set<Place>();
+
+    public DbSet<Transaction> Transactions => Set<Transaction>();
 
     public Guid? CurrentUserId => _currentUser.UserId;
 
@@ -75,6 +82,43 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
             sprint.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
             sprint.HasIndex(s => new { s.UserId, s.StartDate });
             sprint.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Category>(category =>
+        {
+            category.ToTable("categories", table =>
+                table.HasCheckConstraint("ck_categories_type", "type in ('Income', 'Expense')"));
+            category.HasKey(c => c.Id);
+            category.Property(c => c.Name).HasMaxLength(BudgetRules.NameMaxLength).IsRequired();
+            category.Property(c => c.Type).HasConversion<string>().HasMaxLength(16);
+            category.Property(c => c.Description).HasMaxLength(BudgetRules.DescriptionMaxLength);
+            category.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+            category.HasQueryFilter(c => CurrentUserIsAdmin || c.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Place>(place =>
+        {
+            place.ToTable("places");
+            place.HasKey(p => p.Id);
+            place.Property(p => p.Name).HasMaxLength(BudgetRules.NameMaxLength).IsRequired();
+            place.Property(p => p.Description).HasMaxLength(BudgetRules.DescriptionMaxLength);
+            place.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            place.HasQueryFilter(p => CurrentUserIsAdmin || p.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Transaction>(transaction =>
+        {
+            transaction.ToTable("transactions", table =>
+                table.HasCheckConstraint("ck_transactions_amount_positive", "amount > 0"));
+            transaction.HasKey(t => t.Id);
+            transaction.Property(t => t.Amount).HasPrecision(18, 2);
+            transaction.Property(t => t.Name).HasMaxLength(BudgetRules.TransactionNameMaxLength);
+            transaction.Property(t => t.Note).HasMaxLength(BudgetRules.NoteMaxLength);
+            transaction.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            transaction.HasOne(t => t.Category).WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            transaction.HasOne<Place>().WithMany().HasForeignKey(t => t.PlaceId).OnDelete(DeleteBehavior.SetNull);
+            transaction.HasIndex(t => new { t.UserId, t.Date });
+            transaction.HasQueryFilter(t => CurrentUserIsAdmin || t.UserId == CurrentUserId);
         });
 
         builder.Entity<UserSettings>(settings =>
