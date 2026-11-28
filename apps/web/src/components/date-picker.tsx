@@ -3,42 +3,26 @@ import { CalendarIcon } from "lucide-react"
 import { enUS, ru } from "react-day-picker/locale"
 import { useTranslation } from "react-i18next"
 
+import { formatDateDotted, parseIsoDate, toIsoDate } from "@/budget/budget-utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-
-function parseIsoDate(value: string) {
-  const [year, month, day] = value.split("-").map(Number)
-  return new Date(year, month - 1, day)
-}
-
-function toIsoDate(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0")
-  const day = String(date.getDate()).padStart(2, "0")
-  return `${date.getFullYear()}-${month}-${day}`
-}
 
 type DatePickerProps = {
   value: string
   onChange: (value: string) => void
   invalid?: boolean
-  compact?: boolean
+  hideIcon?: boolean
   variant?: "outline" | "ghost"
   size?: "default" | "xs"
   "aria-label": string
-}
-
-const COMPACT_FORMAT: Intl.DateTimeFormatOptions = {
-  day: "2-digit",
-  month: "2-digit",
-  year: "2-digit",
 }
 
 export function DatePicker({
   value,
   onChange,
   invalid,
-  compact,
+  hideIcon,
   variant = "outline",
   size = "default",
   "aria-label": ariaLabel,
@@ -56,13 +40,10 @@ export function DatePicker({
           size={size}
           aria-label={ariaLabel}
           aria-invalid={invalid}
-          className="w-full justify-start font-normal"
+          className="w-full justify-start font-normal tabular-nums"
         >
-          <CalendarIcon />
-          {new Intl.DateTimeFormat(
-            i18n.language,
-            compact ? COMPACT_FORMAT : { dateStyle: "medium" }
-          ).format(selected)}
+          {hideIcon ? null : <CalendarIcon />}
+          {formatDateDotted(value)}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

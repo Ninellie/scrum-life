@@ -3,17 +3,12 @@ import { CalendarRangeIcon, WalletIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { NavLink } from "react-router"
 
-import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
 
 type NavItem = {
   to: string
   labelKey: string
-  icon: ComponentType
+  icon: ComponentType<{ className?: string }>
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -25,26 +20,22 @@ export function NavMenu() {
   const { t } = useTranslation()
 
   return (
-    <nav className="fixed inset-y-0 left-0 flex w-14 flex-col items-center gap-2 border-r bg-background p-2 md:w-20 md:p-3">
+    <nav className="fixed inset-y-0 left-0 flex w-14 flex-col items-stretch gap-1 border-r bg-background p-2 pt-[1.125rem] md:w-20 md:pt-4">
       {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
-        <Tooltip key={to}>
-          <TooltipTrigger asChild>
-            <NavLink to={to} aria-label={t(labelKey)}>
-              {({ isActive }) => (
-                <Button
-                  asChild
-                  variant={isActive ? "default" : "ghost"}
-                  className="size-10 rounded-2xl md:size-14 [&_svg:not([class*='size-'])]:size-5 md:[&_svg:not([class*='size-'])]:size-7"
-                >
-                  <span>
-                    <Icon />
-                  </span>
-                </Button>
-              )}
-            </NavLink>
-          </TooltipTrigger>
-          <TooltipContent side="right">{t(labelKey)}</TooltipContent>
-        </Tooltip>
+        <NavLink
+          key={to}
+          to={to}
+          aria-label={t(labelKey)}
+          className={({ isActive }) =>
+            cn(
+              "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
+              isActive && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
+            )
+          }
+        >
+          <Icon className="size-5 md:size-6" />
+          <span className="hidden md:block">{t(labelKey)}</span>
+        </NavLink>
       ))}
     </nav>
   )

@@ -8,9 +8,11 @@ export function AppLayout() {
   return (
     <TooltipProvider>
       <NavMenu />
-      <HeaderActions showLogout />
       <main className="flex h-svh flex-col pl-14 md:pl-20">
-        <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 pt-20 md:p-6 md:pt-20">
+        <header className="flex h-16 shrink-0 items-center justify-end border-b px-3 md:px-6">
+          <HeaderActions showLogout inline />
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto p-3 md:p-6">
           <Outlet />
         </div>
       </main>

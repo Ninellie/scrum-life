@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
@@ -53,7 +53,14 @@ public class CategoriesController : ApiControllerBase
         var nextCursor = hasMore
             ? CursorCodec.Encode(new CursorValue(page[^1].Name, page[^1].Id.ToString()))
             : null;
-        return Ok(new CursorPage<CategoryDto>(page.Select(ToDto).ToList(), nextCursor, hasMore));
+        var ids = page.Select(c => c.Id).ToList();
+        var usage = await _db.Transactions.AsNoTracking()
+            .Where(t => ids.Contains(t.CategoryId))
+            .GroupBy(t => t.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(row => row.CategoryId, row => row.Count, cancellationToken);
+        var items = page.Select(c => ToDto(c, usage.GetValueOrDefault(c.Id))).ToList();
+        return Ok(new CursorPage<CategoryDto>(items, nextCursor, hasMore));
     }
 
     /// <summary>Returns a category by id.</summary>
@@ -63,7 +70,12 @@ public class CategoriesController : ApiControllerBase
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
     {
         var category = await _db.Categories.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        return category is null ? CategoryNotFound() : Ok(ToDto(category));
+        if (category is null)
+        {
+            return CategoryNotFound();
+        }
+
+        return Ok(ToDto(category, await CountUsageAsync(id, cancellationToken)));
     }
 
     /// <summary>Creates a category. Names are unique per user, ignoring case.</summary>
@@ -91,7 +103,7 @@ public class CategoriesController : ApiControllerBase
             return NameTaken();
         }
 
-        return CreatedAtAction(nameof(Get), new { id = category.Id }, ToDto(category));
+        return CreatedAtAction(nameof(Get), new { id = category.Id }, ToDto(category, 0));
     }
 
     /// <summary>Updates a category. The type cannot be changed while the category has transactions.</summary>
@@ -129,7 +141,7 @@ public class CategoriesController : ApiControllerBase
             return NameTaken();
         }
 
-        return Ok(ToDto(category));
+        return Ok(ToDto(category, await CountUsageAsync(id, cancellationToken)));
     }
 
     /// <summary>Deletes a category that has no transactions.</summary>
@@ -169,8 +181,13 @@ public class CategoriesController : ApiControllerBase
         return ProblemResult(StatusCodes.Status409Conflict, "A category with this name already exists.");
     }
 
-    private static CategoryDto ToDto(Category category)
+    private Task<int> CountUsageAsync(Guid categoryId, CancellationToken cancellationToken)
     {
-        return new CategoryDto(category.Id, category.Name, category.Type, category.Description);
+        return _db.Transactions.CountAsync(t => t.CategoryId == categoryId, cancellationToken);
+    }
+
+    private static CategoryDto ToDto(Category category, int usageCount)
+    {
+        return new CategoryDto(category.Id, category.Name, category.Type, category.Description, usageCount);
     }
 }

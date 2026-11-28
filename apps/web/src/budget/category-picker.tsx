@@ -1,5 +1,6 @@
 ﻿import { useTranslation } from "react-i18next"
 
+import { categoryColor } from "@/budget/category-color"
 import { EntityPicker } from "@/budget/entity-picker"
 import {
   useCategories,
@@ -43,6 +44,7 @@ export function CategoryPicker({ value, variant, size, invalid, onChange }: Cate
       variant={variant}
       size={size}
       invalid={invalid}
+      colorOf={categoryColor}
       aria-label={t("budget.category")}
       placeholder={t("budget.category")}
       onChange={onChange}

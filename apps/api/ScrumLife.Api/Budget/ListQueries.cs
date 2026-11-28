@@ -87,13 +87,13 @@ public class ListTransactionsQuery
     [FromQuery(Name = "filter[to]")]
     public DateOnly? To { get; set; }
 
-    /// <summary>Only transactions of this category.</summary>
-    [FromQuery(Name = "filter[categoryId]")]
-    public Guid? CategoryId { get; set; }
+    /// <summary>Only transactions of these categories (repeat the parameter to pass several).</summary>
+    [FromQuery(Name = "filter[categoryIds]")]
+    public List<Guid>? CategoryIds { get; set; }
 
-    /// <summary>Only transactions of this place.</summary>
-    [FromQuery(Name = "filter[placeId]")]
-    public Guid? PlaceId { get; set; }
+    /// <summary>Only transactions of these places (repeat the parameter to pass several).</summary>
+    [FromQuery(Name = "filter[placeIds]")]
+    public List<Guid>? PlaceIds { get; set; }
 
     /// <summary>Only transactions of this type: income or expense.</summary>
     [FromQuery(Name = "filter[type]")]

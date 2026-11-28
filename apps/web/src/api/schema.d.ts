@@ -229,8 +229,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Returns income, expense, balance and per-category totals of the current user for a period.
-         *     Without from and to it covers all time.
+         * Returns income, expense, balance, per-category totals and per-day net totals (income minus expense)
+         *     of the current user for the filtered transactions. Without filters it covers all time.
+         *     Days without transactions are omitted.
          */
         get: {
             parameters: {
@@ -239,6 +240,12 @@ export interface paths {
                     from?: string;
                     /** @description Only transactions on or before this date (yyyy-MM-dd). No upper bound if omitted. */
                     to?: string;
+                    /** @description Only transactions of this type: income or expense. */
+                    type?: string;
+                    /** @description Only transactions of these categories (repeat the parameter to pass several). */
+                    categoryIds?: string[];
+                    /** @description Only transactions of these places (repeat the parameter to pass several). */
+                    placeIds?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -1262,10 +1269,10 @@ export interface paths {
                     "filter[from]"?: string;
                     /** @description Only transactions on or before this date (yyyy-MM-dd). */
                     "filter[to]"?: string;
-                    /** @description Only transactions of this category. */
-                    "filter[categoryId]"?: string;
-                    /** @description Only transactions of this place. */
-                    "filter[placeId]"?: string;
+                    /** @description Only transactions of these categories (repeat the parameter to pass several). */
+                    "filter[categoryIds]"?: string[];
+                    /** @description Only transactions of these places (repeat the parameter to pass several). */
+                    "filter[placeIds]"?: string[];
                     /** @description Only transactions of this type: income or expense. */
                     "filter[type]"?: string;
                 };
@@ -2004,6 +2011,15 @@ export interface components {
             /** Format: double */
             balance?: number;
             categories?: components["schemas"]["CategoryTotalDto"][] | null;
+            days?: components["schemas"]["DayTotalDto"][] | null;
+            /** Format: double */
+            openingBalance?: number;
+        };
+        DayTotalDto: {
+            /** Format: date */
+            date?: string;
+            /** Format: double */
+            total?: number;
         };
         CategoryDto: {
             /** Format: uuid */
@@ -2011,6 +2027,8 @@ export interface components {
             name?: string | null;
             type?: components["schemas"]["CategoryType"];
             description?: string | null;
+            /** Format: int32 */
+            usageCount?: number;
         };
         CategoryDtoCursorPage: {
             items?: components["schemas"]["CategoryDto"][] | null;
@@ -2062,6 +2080,8 @@ export interface components {
             id?: string;
             name?: string | null;
             description?: string | null;
+            /** Format: int32 */
+            usageCount?: number;
         };
         PlaceDtoCursorPage: {
             items?: components["schemas"]["PlaceDto"][] | null;

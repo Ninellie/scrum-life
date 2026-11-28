@@ -1,4 +1,4 @@
-﻿import { useState } from "react"
+﻿import { memo, useState } from "react"
 import { CheckIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -20,16 +20,16 @@ import { cn } from "@/lib/utils"
 
 type TransactionRowProps = {
   transaction: Transaction
-  isIncome: boolean
 }
 
-export function TransactionRow({ transaction, isIncome }: TransactionRowProps) {
+function TransactionRowView({ transaction }: TransactionRowProps) {
   const { i18n, t } = useTranslation()
   const update = useUpdateTransaction()
   const remove = useDeleteTransaction()
   const [isConfirming, setIsConfirming] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
 
+  const isIncome = transaction.type === "income"
   const messages = [...collectMessages(update.error, localError), ...collectMessages(remove.error)]
 
   function save(patch: Partial<TransactionInput>) {
@@ -63,16 +63,15 @@ export function TransactionRow({ transaction, isIncome }: TransactionRowProps) {
   }).format(transaction.amount!)
 
   return (
-    <TableRow className="h-8">
+    <TableRow className="group/tr h-9">
       <TableCell className="p-0.5">
-        <DatePicker
-          compact
-          variant="ghost"
-          size="xs"
-          aria-label={t("budget.date")}
-          value={transaction.date!}
-          invalid={fieldInvalid(update.error, "date")}
-          onChange={(date) => void save({ date }).catch(() => undefined)}
+        <CommitInput
+          inputMode="decimal"
+          aria-label={t("budget.amount")}
+          aria-invalid={Boolean(localError) || fieldInvalid(update.error, "amount")}
+          className={cn("text-right font-medium tabular-nums", isIncome && "text-positive")}
+          value={amountText}
+          onCommit={saveAmount}
         />
       </TableCell>
       <TableCell className="p-0.5">
@@ -108,13 +107,14 @@ export function TransactionRow({ transaction, isIncome }: TransactionRowProps) {
         />
       </TableCell>
       <TableCell className="p-0.5">
-        <CommitInput
-          inputMode="decimal"
-          aria-label={t("budget.amount")}
-          aria-invalid={Boolean(localError) || fieldInvalid(update.error, "amount")}
-          className={cn("text-right tabular-nums", isIncome && "text-positive")}
-          value={amountText}
-          onCommit={saveAmount}
+        <DatePicker
+          hideIcon
+          variant="ghost"
+          size="xs"
+          aria-label={t("budget.date")}
+          value={transaction.date!}
+          invalid={fieldInvalid(update.error, "date")}
+          onChange={(date) => void save({ date }).catch(() => undefined)}
         />
       </TableCell>
       <TableCell className="p-0.5">
@@ -155,6 +155,7 @@ export function TransactionRow({ transaction, isIncome }: TransactionRowProps) {
               variant="ghost"
               size="icon-xs"
               aria-label={t("common.delete")}
+              className="transition-opacity focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 group-hover/tr:opacity-100"
               onClick={() => setIsConfirming(true)}
             >
               <Trash2Icon />
@@ -165,3 +166,5 @@ export function TransactionRow({ transaction, isIncome }: TransactionRowProps) {
     </TableRow>
   )
 }
+
+export const TransactionRow = memo(TransactionRowView)

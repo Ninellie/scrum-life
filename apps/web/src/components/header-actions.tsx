@@ -22,7 +22,7 @@ import { LANGUAGES, setLanguage, type Language } from "@/i18n"
 
 const FLOATING_BUTTON_CLASS = "bg-background/80 backdrop-blur"
 
-export function HeaderActions({ showLogout }: { showLogout: boolean }) {
+export function HeaderActions({ showLogout, inline = false }: { showLogout: boolean; inline?: boolean }) {
   const { t, i18n } = useTranslation()
   const { setTheme } = useTheme()
   const logout = useLogout()
@@ -33,7 +33,7 @@ export function HeaderActions({ showLogout }: { showLogout: boolean }) {
   }
 
   return (
-    <div className="fixed top-4 right-3 z-10 flex gap-2 md:right-4">
+    <div className={inline ? "flex gap-2" : "fixed top-4 right-3 z-10 flex gap-2 md:right-4"}>
       {showLogout ? (
         <Button
           variant="secondary"

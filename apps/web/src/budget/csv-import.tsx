@@ -107,9 +107,13 @@ export function CsvImportDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <UploadIcon data-icon="inline-start" />
-          {t("budget.import.title")}
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t("budget.import.title")}
+          title={t("budget.import.title")}
+        >
+          <UploadIcon />
         </Button>
       </DialogTrigger>
       <DialogContent>

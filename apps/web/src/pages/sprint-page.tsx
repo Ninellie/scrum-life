@@ -60,14 +60,23 @@ function SprintDetails({ sprint }: { sprint: Sprint }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex items-center justify-between gap-4">
-        <span className="text-sm text-muted-foreground">
-          {status === "current"
-            ? t("sprints.dayOf", {
-                day: getSprintDayNumber(sprint),
-                total: lengthDays,
-              })
-            : null}
-        </span>
+        {status === "current" ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="text-sm text-muted-foreground">
+              {t("sprints.dayOf", { day: getSprintDayNumber(sprint), total: lengthDays })}
+            </span>
+            <div className="h-2 max-w-md overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary"
+                style={{
+                  width: `${Math.min(100, (getSprintDayNumber(sprint) / lengthDays) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        ) : (
+          <span />
+        )}
         <InlineDelete isPending={remove.isPending} onConfirm={handleDelete} />
       </CardContent>
     </Card>

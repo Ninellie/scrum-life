@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { categoryTint } from "@/budget/category-color"
 import { cn } from "@/lib/utils"
 
 export type PickerType = { value: string; label: string; marker: string }
@@ -43,6 +44,7 @@ type EntityPickerProps = {
   variant?: "outline" | "ghost"
   size?: "default" | "xs"
   invalid?: boolean
+  colorOf?: (id: string) => string
   onChange: (id: string | null) => void
   onCreate: (name: string, type?: string) => Promise<PickerItem>
   onUpdate: (id: string, fields: PickerFields) => Promise<void>
@@ -103,7 +105,7 @@ function EditRow({ item, types, isPending, onSave, onCancel }: EditRowProps) {
     <form
       onSubmit={handleSubmit}
       onKeyDown={(event) => event.stopPropagation()}
-      className="flex flex-col gap-2 rounded-2xl bg-muted p-2"
+      className="flex flex-col gap-2 rounded-xl bg-muted p-2"
     >
       <Input
         autoFocus
@@ -149,6 +151,7 @@ export function EntityPicker({
   variant = "outline",
   size = "default",
   invalid,
+  colorOf,
   onChange,
   onCreate,
   onUpdate,
@@ -231,10 +234,33 @@ export function EntityPicker({
           aria-invalid={invalid}
           className="w-full justify-between font-normal"
         >
-          <span className={cn("truncate", !selected && "text-muted-foreground")}>
-            {selected?.name ?? placeholder}
-          </span>
-          <ChevronsUpDownIcon className="text-muted-foreground" />
+          {selected && colorOf && variant === "ghost" ? (
+            <span
+              className="truncate rounded-md px-2 py-0.5 text-xs font-medium"
+              style={{ backgroundColor: categoryTint(selected.id) }}
+            >
+              {selected.name}
+            </span>
+          ) : (
+            <span className={cn("flex min-w-0 items-center gap-2", !selected && "text-muted-foreground")}>
+              {selected && colorOf ? (
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: colorOf(selected.id) }}
+                />
+              ) : null}
+              <span className="truncate">
+                {selected?.name ?? (variant === "ghost" ? "—" : placeholder)}
+              </span>
+            </span>
+          )}
+          <ChevronsUpDownIcon
+            className={cn(
+              "text-muted-foreground",
+              variant === "ghost" &&
+                "[@media(hover:hover)]:opacity-0 group-hover/button:opacity-100 group-aria-expanded/button:opacity-100"
+            )}
+          />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-0" align="start">
@@ -269,6 +295,12 @@ export function EntityPicker({
                     onSelect={() => select(item.id)}
                   >
                     <CheckIcon className={cn(item.id === value ? "opacity-100" : "opacity-0")} />
+                    {colorOf ? (
+                      <span
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: colorOf(item.id) }}
+                      />
+                    ) : null}
                     {types?.find((type) => type.value === item.type) ? (
                       <span
                         className={cn(
@@ -351,7 +383,7 @@ export function EntityPicker({
               )}
 
               {canCreate && types ? (
-                <div className="flex flex-col gap-2 rounded-2xl px-3 py-2">
+                <div className="flex flex-col gap-2 rounded-lg px-3 py-2">
                   <span className="flex items-center gap-2 text-sm font-medium">
                     {isPending ? <Spinner /> : <PlusIcon />}
                     <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>

@@ -15,6 +15,18 @@ public class BudgetSummaryQuery
     /// <summary>Only transactions on or before this date (yyyy-MM-dd). No upper bound if omitted.</summary>
     [FromQuery(Name = "to")]
     public DateOnly? To { get; set; }
+
+    /// <summary>Only transactions of this type: income or expense.</summary>
+    [FromQuery(Name = "type")]
+    public string? Type { get; set; }
+
+    /// <summary>Only transactions of these categories (repeat the parameter to pass several).</summary>
+    [FromQuery(Name = "categoryIds")]
+    public List<Guid>? CategoryIds { get; set; }
+
+    /// <summary>Only transactions of these places (repeat the parameter to pass several).</summary>
+    [FromQuery(Name = "placeIds")]
+    public List<Guid>? PlaceIds { get; set; }
 }
 
 public class BudgetSummaryQueryValidator : AbstractValidator<BudgetSummaryQuery>
@@ -25,6 +37,9 @@ public class BudgetSummaryQueryValidator : AbstractValidator<BudgetSummaryQuery>
             .GreaterThanOrEqualTo(q => q.From!.Value)
             .When(q => q.From.HasValue && q.To.HasValue)
             .WithMessage("The 'to' date must not be earlier than the 'from' date.");
+        RuleFor(q => q.Type)
+            .Must(type => type is null or "income" or "expense")
+            .WithMessage("Type must be one of: income, expense.");
     }
 }
 
@@ -43,8 +58,10 @@ public class BudgetSummaryController : ApiControllerBase
     }
 
     /// <summary>
-    /// Returns income, expense, balance and per-category totals of the current user for a period.
-    /// Without from and to it covers all time.
+    /// Returns income, expense, balance, per-category totals and per-day net totals (income minus expense)
+    /// of the current user for the filtered transactions. Without filters it covers all time.
+    /// Days without transactions are omitted. OpeningBalance is the net total (income minus expense) of the
+    /// transactions that match the category, place and type filters and are dated before 'from'.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<BudgetSummaryDto>(StatusCodes.Status200OK)]
@@ -52,25 +69,42 @@ public class BudgetSummaryController : ApiControllerBase
     public async Task<IActionResult> Get([FromQuery] BudgetSummaryQuery query, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId!.Value;
-        var transactions = _db.Transactions.AsNoTracking().Where(t => t.UserId == userId);
-
-        if (query.From is { } from)
-        {
-            transactions = transactions.Where(t => t.Date >= from);
-        }
-
-        if (query.To is { } to)
-        {
-            transactions = transactions.Where(t => t.Date <= to);
-        }
+        var transactions = _db.Transactions.AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .ApplyFilters(query.From, query.To, query.Type, query.CategoryIds, query.PlaceIds);
 
         var totals = await transactions
             .GroupBy(t => new { t.CategoryId, t.Category.Type })
             .Select(g => new CategoryTotalDto(g.Key.CategoryId, g.Key.Type, g.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
+        var daily = await transactions
+            .GroupBy(t => new { t.Date, t.Category.Type })
+            .Select(g => new { g.Key.Date, g.Key.Type, Total = g.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+
+        var days = daily
+            .GroupBy(row => row.Date)
+            .Select(group => new DayTotalDto(
+                group.Key,
+                group.Sum(row => row.Type == CategoryType.Income ? row.Total : -row.Total)))
+            .OrderBy(day => day.Date)
+            .ToList();
+
         var income = totals.Where(t => t.Type == CategoryType.Income).Sum(t => t.Total);
         var expense = totals.Where(t => t.Type == CategoryType.Expense).Sum(t => t.Total);
-        return Ok(new BudgetSummaryDto(income, expense, income - expense, totals));
+        var openingBalance = 0m;
+        if (query.From is { } from && from > DateOnly.MinValue)
+        {
+            var before = await _db.Transactions.AsNoTracking()
+                .Where(t => t.UserId == userId)
+                .ApplyFilters(null, from.AddDays(-1), query.Type, query.CategoryIds, query.PlaceIds)
+                .GroupBy(t => t.Category.Type)
+                .Select(g => new { Type = g.Key, Total = g.Sum(t => t.Amount) })
+                .ToListAsync(cancellationToken);
+            openingBalance = before.Sum(row => row.Type == CategoryType.Income ? row.Total : -row.Total);
+        }
+
+        return Ok(new BudgetSummaryDto(income, expense, income - expense, totals, days, openingBalance));
     }
 }

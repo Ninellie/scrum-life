@@ -108,14 +108,16 @@ export function SprintsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-medium">{t("nav.sprints")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("nav.sprints")}</h1>
         <Button disabled={create.isPending} onClick={() => create.mutate()}>
           {create.isPending ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
           {t("sprints.create")}
         </Button>
       </div>
 
-      <SprintLengthField />
+      <Card className="px-4 py-3">
+        <SprintLengthField />
+      </Card>
 
       {createError ? (
         <Alert variant="destructive">

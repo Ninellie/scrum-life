@@ -1,166 +1,69 @@
-import { useState } from "react"
-import { ChevronLeftIcon, ChevronRightIcon, WalletIcon } from "lucide-react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 
-import { BudgetOverview } from "@/budget/budget-overview"
-import { formatAmount } from "@/budget/budget-utils"
-import { CsvImportDialog } from "@/budget/csv-import"
-import { PeriodPicker, type Period } from "@/budget/period-picker"
+import { BalanceDonutCard } from "@/budget/balance-donut-card"
+import { DayLineCard } from "@/budget/day-line-card"
+import { FilterBar } from "@/budget/filter-bar"
+import { fillDays, runningBalance, type TransactionFilters } from "@/budget/filters"
 import { TransactionsTable } from "@/budget/transactions-table"
-import { useBudgetSummary } from "@/budget/use-budget"
-import { Button } from "@/components/ui/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
-import { Label } from "@/components/ui/label"
-import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
-import { formatSprintRange, getSprintStatus, todayUtc } from "@/sprints/sprint-utils"
-import { SprintStatusBadge } from "@/sprints/sprint-status-badge"
-import { useSprint, useSprintList, type Sprint } from "@/sprints/use-sprints"
+import { useBudgetSummary, useCategories, useTransactions } from "@/budget/use-budget"
+import { useSprint } from "@/sprints/use-sprints"
 
-function pickDefaultDate(sprint: Sprint | undefined) {
-  const today = todayUtc()
-  if (!sprint) {
-    return today
-  }
-
-  return today >= sprint.startDate! && today <= sprint.endDate! ? today : sprint.startDate!
-}
-
-function TotalBalance() {
-  const { i18n, t } = useTranslation()
-  const total = useBudgetSummary()
-
-  if (!total.data) {
-    return null
-  }
-
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-sm text-muted-foreground">{t("budget.balance")}</span>
-      <span
-        className={
-          total.data.balance! < 0
-            ? "text-xl font-medium tabular-nums text-destructive"
-            : "text-xl font-medium tabular-nums"
-        }
-      >
-        {formatAmount(total.data.balance!, i18n.language)}
-      </span>
-    </div>
-  )
-}
+const NO_ITEMS: never[] = []
 
 export function WalletPage() {
-  const { i18n, t } = useTranslation()
-  const list = useSprintList()
+  const { t } = useTranslation()
   const current = useSprint("current")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [isPeriodMode, setIsPeriodMode] = useState(false)
-  const [period, setPeriod] = useState<Period>({})
+  const categories = useCategories()
+  const [custom, setCustom] = useState<TransactionFilters | null>(null)
 
-  if (list.isPending || current.isPending) {
-    return (
-      <div className="flex flex-1 items-center justify-center">
-        <Spinner className="size-6" />
-      </div>
-    )
-  }
+  const defaults = useMemo<TransactionFilters>(
+    () => ({
+      period: current.data ? { from: current.data.startDate!, to: current.data.endDate! } : {},
+      categoryIds: [],
+      placeIds: [],
+      kind: "all",
+    }),
+    [current.data]
+  )
+  const filters = custom ?? defaults
+  const ready = custom !== null || !current.isPending
 
-  const sprints = list.data?.pages.flatMap((page) => page.items ?? []) ?? []
-  const sprint = sprints.find((item) => item.id === selectedId) ?? current.data ?? sprints[0]
+  const transactions = useTransactions(filters, ready)
+  const summary = useBudgetSummary(filters, ready)
 
-  const index = sprint ? sprints.findIndex((item) => item.id === sprint.id) : -1
-  const older = index >= 0 ? sprints[index + 1] : undefined
-  const newer = index > 0 ? sprints[index - 1] : undefined
-  const canLoadOlder = index === sprints.length - 1 && list.hasNextPage
-
-  const range: Period | null = isPeriodMode
-    ? period
-    : sprint
-      ? { from: sprint.startDate!, to: sprint.endDate! }
-      : null
+  const points = useMemo(
+    () => fillDays(summary.data?.days ?? [], filters.period),
+    [summary.data, filters.period]
+  )
+  const balancePoints = useMemo(
+    () => runningBalance(points, summary.data?.openingBalance ?? 0),
+    [points, summary.data]
+  )
+  const names = useMemo(
+    () => new Map((categories.data ?? []).map((category) => [category.id!, category.name!])),
+    [categories.data]
+  )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-          <h1 className="text-2xl font-medium">{t("nav.wallet")}</h1>
-          <TotalBalance />
-        </div>
-        <CsvImportDialog />
-      </div>
-
-      <div className="flex shrink-0 flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Switch id="period-mode" checked={isPeriodMode} onCheckedChange={setIsPeriodMode} />
-          <Label htmlFor="period-mode">{t("budget.period.toggle")}</Label>
-        </div>
-
-        {isPeriodMode ? (
-          <PeriodPicker period={period} onChange={setPeriod} />
-        ) : sprint ? (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("budget.previousSprint")}
-              disabled={!older && !canLoadOlder}
-              onClick={() => (older ? setSelectedId(older.id!) : list.fetchNextPage())}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <div className="flex items-center gap-3">
-              <SprintStatusBadge status={getSprintStatus(sprint)} />
-              <span className="font-medium">{formatSprintRange(sprint, i18n.language)}</span>
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={t("budget.nextSprint")}
-              disabled={!newer}
-              onClick={() => newer && setSelectedId(newer.id!)}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </div>
-        ) : null}
-      </div>
-
-      {range ? (
-        <>
-          <BudgetOverview from={range.from} to={range.to} />
-
-          <TransactionsTable
-            key={isPeriodMode ? "period" : sprint?.id}
-            from={range.from}
-            to={range.to}
-            defaultDate={pickDefaultDate(isPeriodMode ? undefined : sprint)}
-          />
-        </>
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <WalletIcon />
-            </EmptyMedia>
-            <EmptyTitle>{t("budget.noSprintTitle")}</EmptyTitle>
-            <EmptyDescription>{t("budget.noSprintDescription")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button asChild>
-              <Link to="/sprints">{t("nav.sprints")}</Link>
-            </Button>
-          </EmptyContent>
-        </Empty>
-      )}
+    <div className="flex min-h-full flex-col gap-4">
+      <h1 className="sr-only">{t("nav.wallet")}</h1>
+      <DayLineCard title={t("budget.chart.balanceByDay")} points={balancePoints} />
+      <DayLineCard title={t("budget.chart.netByDay")} points={points} />
+      <BalanceDonutCard
+        categories={summary.data?.categories ?? NO_ITEMS}
+        balance={summary.data?.balance ?? 0}
+        names={names}
+      />
+      <FilterBar filters={filters} onChange={setCustom} />
+      <TransactionsTable
+        rows={transactions.data ?? NO_ITEMS}
+        isPending={!ready || transactions.isPending}
+        isError={transactions.isError}
+        hasMore={transactions.hasNextPage}
+        isFetchingMore={transactions.isFetchingNextPage}
+        onLoadMore={() => void transactions.fetchNextPage()}
+      />
     </div>
   )
 }

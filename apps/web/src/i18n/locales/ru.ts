@@ -32,6 +32,28 @@ export const ru = {
     weeks_other: "{{count}} недели",
   },
   budget: {
+    filter: {
+      sprint: "Спринт",
+      current: "Текущий",
+      previous: "Предыдущий",
+      next: "Следующий",
+      categories: "Категории",
+      places: "Места",
+      search: "Поиск",
+      nothingFound: "Ничего не найдено",
+      clear: "Сбросить",
+      all: "Все",
+    },
+    create: {
+      title: "Новая транзакция",
+      description: "По умолчанию дата сегодняшняя",
+    },
+    chart: {
+      netByDay: "Сумма по дням",
+      balanceByDay: "Баланс по дням",
+      balance: "Баланс",
+      other: "Прочее",
+    },
     category: "Категория",
     place: "Место",
     date: "Дата",

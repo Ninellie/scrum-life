@@ -31,33 +31,9 @@ public class TransactionsController : ApiControllerBase
     {
         var userId = _currentUser.UserId!.Value;
         var descending = query.Sort == "-date";
-        var transactions = _db.Transactions.AsNoTracking().Where(t => t.UserId == userId);
-
-        if (query.From is { } from)
-        {
-            transactions = transactions.Where(t => t.Date >= from);
-        }
-
-        if (query.To is { } to)
-        {
-            transactions = transactions.Where(t => t.Date <= to);
-        }
-
-        if (query.CategoryId is { } categoryId)
-        {
-            transactions = transactions.Where(t => t.CategoryId == categoryId);
-        }
-
-        if (query.PlaceId is { } placeId)
-        {
-            transactions = transactions.Where(t => t.PlaceId == placeId);
-        }
-
-        if (query.Type is not null)
-        {
-            var type = query.Type == "income" ? CategoryType.Income : CategoryType.Expense;
-            transactions = transactions.Where(t => t.Category.Type == type);
-        }
+        var transactions = _db.Transactions.AsNoTracking()
+            .Where(t => t.UserId == userId)
+            .ApplyFilters(query.From, query.To, query.Type, query.CategoryIds, query.PlaceIds);
 
         var cursor = CursorCodec.Decode(query.Cursor);
         if (cursor is not null)

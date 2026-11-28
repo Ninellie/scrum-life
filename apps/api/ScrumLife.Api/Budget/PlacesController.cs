@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
@@ -47,7 +47,14 @@ public class PlacesController : ApiControllerBase
         var nextCursor = hasMore
             ? CursorCodec.Encode(new CursorValue(page[^1].Name, page[^1].Id.ToString()))
             : null;
-        return Ok(new CursorPage<PlaceDto>(page.Select(ToDto).ToList(), nextCursor, hasMore));
+        var ids = page.Select(p => p.Id).ToList();
+        var usage = await _db.Transactions.AsNoTracking()
+            .Where(t => t.PlaceId != null && ids.Contains(t.PlaceId.Value))
+            .GroupBy(t => t.PlaceId!.Value)
+            .Select(g => new { PlaceId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(row => row.PlaceId, row => row.Count, cancellationToken);
+        var items = page.Select(p => ToDto(p, usage.GetValueOrDefault(p.Id))).ToList();
+        return Ok(new CursorPage<PlaceDto>(items, nextCursor, hasMore));
     }
 
     /// <summary>Returns a place by id.</summary>
@@ -57,7 +64,12 @@ public class PlacesController : ApiControllerBase
     public async Task<IActionResult> Get(Guid id, CancellationToken cancellationToken)
     {
         var place = await _db.Places.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
-        return place is null ? PlaceNotFound() : Ok(ToDto(place));
+        if (place is null)
+        {
+            return PlaceNotFound();
+        }
+
+        return Ok(ToDto(place, await CountUsageAsync(id, cancellationToken)));
     }
 
     /// <summary>Creates a place. Names are unique per user, ignoring case.</summary>
@@ -84,7 +96,7 @@ public class PlacesController : ApiControllerBase
             return NameTaken();
         }
 
-        return CreatedAtAction(nameof(Get), new { id = place.Id }, ToDto(place));
+        return CreatedAtAction(nameof(Get), new { id = place.Id }, ToDto(place, 0));
     }
 
     /// <summary>Updates a place.</summary>
@@ -113,7 +125,7 @@ public class PlacesController : ApiControllerBase
             return NameTaken();
         }
 
-        return Ok(ToDto(place));
+        return Ok(ToDto(place, await CountUsageAsync(id, cancellationToken)));
     }
 
     /// <summary>Deletes a place. Transactions that used it stay without a place.</summary>
@@ -143,8 +155,13 @@ public class PlacesController : ApiControllerBase
         return ProblemResult(StatusCodes.Status409Conflict, "A place with this name already exists.");
     }
 
-    private static PlaceDto ToDto(Place place)
+    private Task<int> CountUsageAsync(Guid placeId, CancellationToken cancellationToken)
     {
-        return new PlaceDto(place.Id, place.Name, place.Description);
+        return _db.Transactions.CountAsync(t => t.PlaceId == placeId, cancellationToken);
+    }
+
+    private static PlaceDto ToDto(Place place, int usageCount)
+    {
+        return new PlaceDto(place.Id, place.Name, place.Description, usageCount);
     }
 }

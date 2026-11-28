@@ -1,10 +1,10 @@
-﻿export const TRANSACTION_COLUMNS = [
+export const TRANSACTION_COLUMNS = [
   "w-32",
   "w-52",
-  "w-56",
-  "w-48",
-  "w-32",
-  "min-w-72",
+  "w-52",
+  "w-44",
+  "w-36",
+  "min-w-64",
   "w-20",
 ] as const
 

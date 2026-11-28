@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { CalendarCheckIcon } from "lucide-react"
 
 import { HeaderActions } from "@/components/header-actions"
 
@@ -6,7 +7,13 @@ export function GuestLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <HeaderActions showLogout={false} />
-      <main className="flex min-h-svh items-center justify-center p-6">
+      <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <CalendarCheckIcon className="size-5" />
+          </span>
+          <span className="text-xl font-semibold tracking-tight">Scrum Life</span>
+        </div>
         {children}
       </main>
     </>

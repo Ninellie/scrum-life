@@ -30,6 +30,28 @@ export const en = {
     weeks_other: "{{count}} weeks",
   },
   budget: {
+    filter: {
+      sprint: "Sprint",
+      current: "Current",
+      previous: "Previous",
+      next: "Next",
+      categories: "Categories",
+      places: "Places",
+      search: "Search",
+      nothingFound: "Nothing found",
+      clear: "Clear",
+      all: "All",
+    },
+    create: {
+      title: "New transaction",
+      description: "The date is today by default",
+    },
+    chart: {
+      netByDay: "Net by day",
+      balanceByDay: "Balance by day",
+      balance: "Balance",
+      other: "Other",
+    },
     category: "Category",
     place: "Place",
     date: "Date",

@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -8,6 +9,7 @@ import {
 import { toApiError, unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
 import type { components } from "@/api/schema"
+import type { TransactionFilters } from "@/budget/filters"
 
 export type Category = components["schemas"]["CategoryDto"]
 export type Place = components["schemas"]["PlaceDto"]
@@ -33,9 +35,15 @@ export const budgetKeys = {
   all: ["budget"] as const,
   categories: ["budget", "categories"] as const,
   places: ["budget", "places"] as const,
-  transactions: (from?: string, to?: string) =>
-    ["budget", "transactions", from ?? "", to ?? ""] as const,
-  summary: (from?: string, to?: string) => ["budget", "summary", from ?? "", to ?? ""] as const,
+  transactions: (filters: TransactionFilters) => ["budget", "transactions", filters] as const,
+  summary: (filters: TransactionFilters) => ["budget", "summary", filters] as const,
+}
+
+function sortByUsage<T extends { name?: string | null; usageCount?: number }>(items: T[]) {
+  return items.toSorted(
+    (a, b) =>
+      (b.usageCount ?? 0) - (a.usageCount ?? 0) || (a.name ?? "").localeCompare(b.name ?? "")
+  )
 }
 
 async function fetchAllCategories() {
@@ -50,7 +58,7 @@ async function fetchAllCategories() {
     cursor = page.hasMore ? (page.nextCursor ?? undefined) : undefined
   } while (cursor)
 
-  return items
+  return sortByUsage(items)
 }
 
 async function fetchAllPlaces() {
@@ -65,7 +73,7 @@ async function fetchAllPlaces() {
     cursor = page.hasMore ? (page.nextCursor ?? undefined) : undefined
   } while (cursor)
 
-  return items
+  return sortByUsage(items)
 }
 
 export function useCategories() {
@@ -76,9 +84,23 @@ export function usePlaces() {
   return useQuery({ queryKey: budgetKeys.places, queryFn: fetchAllPlaces })
 }
 
-export function useTransactions(from?: string, to?: string) {
+function toFilterQuery(filters: TransactionFilters) {
+  return {
+    from: filters.period.from,
+    to: filters.period.to,
+    type: filters.kind === "all" ? undefined : filters.kind,
+    categoryIds: filters.categoryIds.length > 0 ? filters.categoryIds : undefined,
+    placeIds: filters.placeIds.length > 0 ? filters.placeIds : undefined,
+  }
+}
+
+export function useTransactions(filters: TransactionFilters, enabled: boolean) {
+  const query = toFilterQuery(filters)
+
   return useInfiniteQuery({
-    queryKey: budgetKeys.transactions(from, to),
+    queryKey: budgetKeys.transactions(filters),
+    enabled,
+    placeholderData: keepPreviousData,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -88,23 +110,29 @@ export function useTransactions(from?: string, to?: string) {
               cursor: pageParam,
               limit: PAGE_SIZE,
               sort: "-date",
-              "filter[from]": from,
-              "filter[to]": to,
+              "filter[from]": query.from,
+              "filter[to]": query.to,
+              "filter[type]": query.type,
+              "filter[categoryIds]": query.categoryIds,
+              "filter[placeIds]": query.placeIds,
             },
           },
         })
       ),
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    getNextPageParam: (page) => (page.hasMore ? (page.nextCursor ?? undefined) : undefined),
+    select: (data) => data.pages.flatMap((page) => page.items ?? []),
   })
 }
 
-export function useBudgetSummary(from?: string, to?: string) {
+export function useBudgetSummary(filters: TransactionFilters, enabled: boolean) {
   return useQuery({
-    queryKey: budgetKeys.summary(from, to),
-    queryFn: () => unwrap(api.GET("/api/budget/summary", { params: { query: { from, to } } })),
+    queryKey: budgetKeys.summary(filters),
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      unwrap(api.GET("/api/budget/summary", { params: { query: toFilterQuery(filters) } })),
   })
 }
-
 function useInvalidateBudget() {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: budgetKeys.all })
@@ -197,7 +225,6 @@ export function useDeleteTransaction() {
     onSuccess: invalidate,
   })
 }
-
 export function useImportTransactions() {
   const invalidate = useInvalidateBudget()
 

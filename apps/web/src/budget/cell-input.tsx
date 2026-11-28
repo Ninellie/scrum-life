@@ -1,9 +1,9 @@
-﻿import { useState, type ComponentProps, type KeyboardEvent } from "react"
+import { useState, type ComponentProps, type KeyboardEvent } from "react"
 
 import { cn } from "@/lib/utils"
 
 const CELL_INPUT_CLASS =
-  "h-6 w-full min-w-0 rounded-md bg-transparent px-2 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus:bg-background focus:ring-2 focus:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive/60"
+  "h-6 w-full min-w-0 rounded-lg bg-transparent px-2 text-sm outline-none transition-colors placeholder:text-muted-foreground hover:bg-muted focus:bg-background focus:ring-2 focus:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive/60"
 
 export function CellInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(CELL_INPUT_CLASS, className)} {...props} />

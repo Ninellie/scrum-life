@@ -1,12 +1,13 @@
-﻿import { CalendarRangeIcon, XIcon } from "lucide-react"
+import { CalendarRangeIcon, XIcon } from "lucide-react"
 import { enUS, ru } from "react-day-picker/locale"
 import { useTranslation } from "react-i18next"
 
+import type { Period } from "@/budget/filters"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
-export type Period = { from?: string; to?: string }
+
 
 function parseIsoDate(value: string) {
   const [year, month, day] = value.split("-").map(Number)
@@ -43,7 +44,7 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
     <div className="flex items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" className="font-normal">
+          <Button type="button" variant="outline" size="sm" className="font-normal">
             <CalendarRangeIcon />
             {label}
           </Button>
@@ -69,7 +70,7 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           aria-label={t("budget.period.reset")}
           onClick={() => onChange({})}
         >
