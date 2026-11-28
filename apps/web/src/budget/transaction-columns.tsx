@@ -11,8 +11,8 @@
 export function TransactionColgroup() {
   return (
     <colgroup>
-      {TRANSACTION_COLUMNS.map((width) => (
-        <col key={width} className={width} />
+      {TRANSACTION_COLUMNS.map((width, index) => (
+        <col key={index} className={width} />
       ))}
     </colgroup>
   )

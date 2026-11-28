@@ -45,7 +45,12 @@ function CsvImportBody() {
 
   return (
     <div className="flex flex-col gap-3">
-        <Input type="file" accept=".csv,text/csv" onChange={handleFileChange} />
+        <Input
+          type="file"
+          accept=".csv,text/csv"
+          aria-label={t("budget.import.title")}
+          onChange={handleFileChange}
+        />
 
         {importer.isPending ? <Spinner /> : null}
 
@@ -66,7 +71,7 @@ function CsvImportBody() {
         {report && !report.committed && errors.length > 0 ? (
           <Alert variant="destructive">
             <AlertDescription>
-              <ul className="flex flex-col gap-1">
+              <ul className="flex max-h-60 flex-col gap-1 overflow-y-auto">
                 {errors.map((item, index) => (
                   <li key={index}>
                     {t("budget.import.row", { row: item.row })}: {item.field} — {item.message}

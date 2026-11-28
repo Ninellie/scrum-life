@@ -67,7 +67,11 @@ export function WalletPage() {
   const [period, setPeriod] = useState<Period>({})
 
   if (list.isPending || current.isPending) {
-    return <Spinner className="size-6" />
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <Spinner className="size-6" />
+      </div>
+    )
   }
 
   const sprints = list.data?.pages.flatMap((page) => page.items ?? []) ?? []

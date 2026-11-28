@@ -33,7 +33,7 @@ export function HeaderActions({ showLogout }: { showLogout: boolean }) {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-10 flex gap-2">
+    <div className="fixed top-4 right-3 z-10 flex gap-2 md:right-4">
       {showLogout ? (
         <Button
           variant="secondary"

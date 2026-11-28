@@ -14,7 +14,7 @@ export function BudgetOverview({ from, to }: BudgetOverviewProps) {
   const summary = useBudgetSummary(from, to)
   const categories = useCategories()
 
-  if (!summary.data) {
+  if (!summary.data || !categories.data) {
     return (
       <div className="grid shrink-0 gap-4 md:grid-cols-2">
         <Skeleton className="h-44 rounded-xl" />
@@ -23,7 +23,7 @@ export function BudgetOverview({ from, to }: BudgetOverviewProps) {
     )
   }
 
-  const names = new Map((categories.data ?? []).map((category) => [category.id, category.name!]))
+  const names = new Map(categories.data.map((category) => [category.id, category.name!]))
   const toSlices = (type: "income" | "expense"): DonutSlice[] =>
     (summary.data.categories ?? [])
       .filter((total) => total.type === type)

@@ -317,7 +317,7 @@ export function EntityPicker({
                         </Button>
                       </div>
                     ) : (
-                      <div className="flex items-center">
+                      <div className="flex items-center transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-data-selected/command-item:opacity-100">
                         <Button
                           type="button"
                           size="icon-xs"

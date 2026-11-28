@@ -25,7 +25,7 @@ export function NavMenu() {
   const { t } = useTranslation()
 
   return (
-    <nav className="fixed inset-y-0 left-0 flex w-20 flex-col items-center gap-2 border-r bg-background p-3">
+    <nav className="fixed inset-y-0 left-0 flex w-14 flex-col items-center gap-2 border-r bg-background p-2 md:w-20 md:p-3">
       {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
         <Tooltip key={to}>
           <TooltipTrigger asChild>
@@ -34,7 +34,7 @@ export function NavMenu() {
                 <Button
                   asChild
                   variant={isActive ? "default" : "ghost"}
-                  className="size-14 rounded-2xl [&_svg:not([class*='size-'])]:size-7"
+                  className="size-10 rounded-2xl md:size-14 [&_svg:not([class*='size-'])]:size-5 md:[&_svg:not([class*='size-'])]:size-7"
                 >
                   <span>
                     <Icon />
