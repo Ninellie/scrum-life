@@ -14,9 +14,9 @@ import {
 
 const CHART_CONFIG: ChartConfig = {}
 const EMPTY_SLICES = [{ id: "empty", total: 1 }]
-const MAX_SEGMENTS = 7
-const MAX_LABELS = 4
-const MIN_LABEL_SHARE = 0.06
+const MAX_SEGMENTS = 11
+const MAX_LABELS = 7
+const MIN_LABEL_SHARE = 0.03
 const OTHER_COLOR = "var(--muted-foreground)"
 
 const HATCH_STYLE = {
@@ -33,6 +33,11 @@ type LabelProps = {
   textAnchor: "start" | "middle" | "end"
   percent: number
   value: number
+}
+
+type LabelLineProps = {
+  id: string
+  points: { x: number; y: number }[]
 }
 
 type BalanceDonutCardProps = {
@@ -97,6 +102,20 @@ export function BalanceDonutCard({ categories, balance, names }: BalanceDonutCar
       .slice(0, MAX_LABELS)
       .map((slice) => slice.id)
   )
+
+  function renderLabelLine({ id, points }: LabelLineProps) {
+    if (!labelledIds.has(id)) {
+      return <g />
+    }
+
+    return (
+      <polyline
+        points={points.map((point) => `${point.x},${point.y}`).join(" ")}
+        fill="none"
+        stroke="var(--border)"
+      />
+    )
+  }
 
   function renderLabel({ id, x, y, textAnchor, percent, value }: LabelProps) {
     if (!labelledIds.has(id)) {
@@ -172,7 +191,7 @@ export function BalanceDonutCard({ categories, balance, names }: BalanceDonutCar
                 stroke="var(--card)"
                 isAnimationActive={false}
                 label={isEmpty ? false : (props) => renderLabel(props as unknown as LabelProps)}
-                labelLine={isEmpty ? false : { stroke: "var(--border)" }}
+                labelLine={isEmpty ? false : (props) => renderLabelLine(props as unknown as LabelLineProps)}
               >
                 {isEmpty ? (
                   <Cell fill="var(--muted)" />

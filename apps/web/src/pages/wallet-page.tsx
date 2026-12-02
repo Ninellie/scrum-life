@@ -6,7 +6,9 @@ import { DayLineCard } from "@/budget/day-line-card"
 import { FilterBar } from "@/budget/filter-bar"
 import { fillDays, runningBalance, type TransactionFilters } from "@/budget/filters"
 import { TransactionsTable } from "@/budget/transactions-table"
-import { useBudgetSummary, useCategories, useTransactions } from "@/budget/use-budget"
+import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/budget/use-budget"
+import { loadWalletFilters, saveWalletFilters } from "@/budget/wallet-filters-storage"
+import { useCurrentUser } from "@/auth/use-auth"
 import { useSprint } from "@/sprints/use-sprints"
 
 const NO_ITEMS: never[] = []
@@ -15,7 +17,15 @@ export function WalletPage() {
   const { t } = useTranslation()
   const current = useSprint("current")
   const categories = useCategories()
-  const [custom, setCustom] = useState<TransactionFilters | null>(null)
+  const places = usePlaces()
+  const user = useCurrentUser()
+  const userId = user.data?.id
+  const [custom, setCustom] = useState<TransactionFilters | null>(() => loadWalletFilters(userId))
+
+  function updateFilters(next: TransactionFilters) {
+    setCustom(next)
+    saveWalletFilters(userId, next)
+  }
 
   const defaults = useMemo<TransactionFilters>(
     () => ({
@@ -26,7 +36,21 @@ export function WalletPage() {
     }),
     [current.data]
   )
-  const filters = custom ?? defaults
+  const filters = useMemo(() => {
+    if (!custom) {
+      return defaults
+    }
+
+    const categoryIds = new Set(categories.data?.map((category) => category.id))
+    const placeIds = new Set(places.data?.map((place) => place.id))
+    return {
+      ...custom,
+      categoryIds: categories.data
+        ? custom.categoryIds.filter((id) => categoryIds.has(id))
+        : custom.categoryIds,
+      placeIds: places.data ? custom.placeIds.filter((id) => placeIds.has(id)) : custom.placeIds,
+    }
+  }, [custom, defaults, categories.data, places.data])
   const ready = custom !== null || !current.isPending
 
   const transactions = useTransactions(filters, ready)
@@ -55,7 +79,7 @@ export function WalletPage() {
         balance={summary.data?.balance ?? 0}
         names={names}
       />
-      <FilterBar filters={filters} onChange={setCustom} />
+      <FilterBar filters={filters} onChange={updateFilters} />
       <TransactionsTable
         rows={transactions.data ?? NO_ITEMS}
         isPending={!ready || transactions.isPending}
