@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -157,6 +156,7 @@ export function CreateTransactionDialog() {
       </DialogTrigger>
       <DialogContent
         className="sm:max-w-md"
+        aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           document.getElementById(NAME_INPUT_ID)?.focus()
@@ -164,7 +164,6 @@ export function CreateTransactionDialog() {
       >
         <DialogHeader>
           <DialogTitle>{t("budget.create.title")}</DialogTitle>
-          <DialogDescription>{t("budget.create.description")}</DialogDescription>
         </DialogHeader>
         <CreateForm onDone={() => setOpen(false)} />
       </DialogContent>

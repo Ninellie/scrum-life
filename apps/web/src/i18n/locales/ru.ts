@@ -46,7 +46,6 @@ export const ru = {
     },
     create: {
       title: "Новая транзакция",
-      description: "По умолчанию дата сегодняшняя",
     },
     chart: {
       netByDay: "Сумма по дням",

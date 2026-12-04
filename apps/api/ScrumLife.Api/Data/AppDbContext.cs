@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using ScrumLife.Api.Sprints;
 
 namespace ScrumLife.Api.Data;
 
-public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
+public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProtectionKeyContext
 {
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
@@ -31,6 +32,8 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<Place> Places => Set<Place>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public Guid? CurrentUserId => _currentUser.UserId;
 

@@ -44,7 +44,6 @@ export const en = {
     },
     create: {
       title: "New transaction",
-      description: "The date is today by default",
     },
     chart: {
       netByDay: "Net by day",
