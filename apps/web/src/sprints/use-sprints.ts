@@ -1,9 +1,4 @@
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ApiError, unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
@@ -36,15 +31,13 @@ export function useSprintList() {
   })
 }
 
-async function fetchSprint(id: string): Promise<Sprint | null> {
+async function fetchSprint(id: string, date?: string): Promise<Sprint | null> {
   try {
     if (id === "current") {
-      return await unwrap(api.GET("/api/sprints/current"))
+      return await unwrap(api.GET("/api/sprints/current", { params: { query: { date } } }))
     }
 
-    return await unwrap(
-      api.GET("/api/sprints/{id}", { params: { path: { id } } })
-    )
+    return await unwrap(api.GET("/api/sprints/{id}", { params: { path: { id } } }))
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null
@@ -54,10 +47,11 @@ async function fetchSprint(id: string): Promise<Sprint | null> {
   }
 }
 
-export function useSprint(id: string) {
+/** `date` (yyyy-MM-dd) picks the sprint covering that local date when `id` is "current". */
+export function useSprint(id: string, date?: string) {
   return useQuery({
-    queryKey: sprintKeys.detail(id),
-    queryFn: () => fetchSprint(id),
+    queryKey: date ? [...sprintKeys.detail(id), date] : sprintKeys.detail(id),
+    queryFn: () => fetchSprint(id, date),
   })
 }
 
@@ -107,10 +101,7 @@ export function useUpdateSettings() {
 
   return useMutation({
     mutationFn: (sprintLengthWeeks: number) =>
-      unwrap(
-        api.PUT("/api/users/me/settings", { body: { sprintLengthWeeks } })
-      ),
-    onSuccess: (settings) =>
-      queryClient.setQueryData(sprintKeys.settings, settings),
+      unwrap(api.PUT("/api/users/me/settings", { body: { sprintLengthWeeks } })),
+    onSuccess: (settings) => queryClient.setQueryData(sprintKeys.settings, settings),
   })
 }

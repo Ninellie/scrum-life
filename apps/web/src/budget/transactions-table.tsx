@@ -24,7 +24,7 @@ type RowsSentinelProps = {
   onVisible: () => void
 }
 
-function RowsSentinel({ root, onVisible }: RowsSentinelProps) {
+export function RowsSentinel({ root, onVisible }: RowsSentinelProps) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

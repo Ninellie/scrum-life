@@ -17,8 +17,16 @@ function formatTick(date: string) {
   return formatDateDotted(date).slice(0, 5)
 }
 
-export function DayLineCard({ title, points }: { title: string; points: DayPoint[] }) {
+type DayLineCardProps = {
+  title: string
+  points: DayPoint[]
+  /** Formats a value for the tooltip; defaults to a money amount. */
+  format?: (value: number) => string
+}
+
+export function DayLineCard({ title, points, format }: DayLineCardProps) {
   const { i18n, t } = useTranslation()
+  const formatValue = format ?? ((value: number) => formatAmount(value, i18n.language))
 
   return (
     <Card className="h-44 shrink-0 gap-2 py-3">
@@ -45,7 +53,9 @@ export function DayLineCard({ title, points }: { title: string; points: DayPoint
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(value: number) =>
-                  new Intl.NumberFormat(i18n.language, { notation: "compact" }).format(value)
+                  new Intl.NumberFormat(i18n.language, {
+                    notation: "compact",
+                  }).format(value)
                 }
               />
               <ChartTooltip
@@ -57,7 +67,7 @@ export function DayLineCard({ title, points }: { title: string; points: DayPoint
                     }
                     formatter={(value) => (
                       <span className="font-mono font-medium tabular-nums">
-                        {formatAmount(Number(value), i18n.language)}
+                        {formatValue(Number(value))}
                       </span>
                     )}
                   />

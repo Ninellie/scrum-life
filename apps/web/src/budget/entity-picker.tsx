@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -21,7 +21,6 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { categoryTint } from "@/budget/category-color"
 import { cn } from "@/lib/utils"
 
 export type PickerType = { value: string; label: string; marker: string }
@@ -31,9 +30,19 @@ export type PickerItem = {
   name: string
   description?: string | null
   type?: string
+  /** Short label shown to the right of the name, e.g. a multiplier. */
+  marker?: string
 }
 
 export type PickerFields = { name: string; description: string; type?: string }
+
+export type PickerEditorProps = {
+  item: PickerItem
+  isPending: boolean
+  /** Runs the action with the picker's pending/error handling; resolves to false if it failed. */
+  run: (action: () => Promise<void>) => Promise<boolean>
+  close: () => void
+}
 
 type EntityPickerProps = {
   items: PickerItem[]
@@ -45,6 +54,8 @@ type EntityPickerProps = {
   size?: "default" | "xs"
   invalid?: boolean
   colorOf?: (id: string) => string
+  /** Replaces the built-in edit form (name, description, type). */
+  renderEditor?: (props: PickerEditorProps) => ReactNode
   onChange: (id: string | null) => void
   onCreate: (name: string, type?: string) => Promise<PickerItem>
   onUpdate: (id: string, fields: PickerFields) => Promise<void>
@@ -152,6 +163,7 @@ export function EntityPicker({
   size = "default",
   invalid,
   colorOf,
+  renderEditor,
   onChange,
   onCreate,
   onUpdate,
@@ -169,8 +181,7 @@ export function EntityPicker({
   const selected = items.find((item) => item.id === value)
   const trimmed = search.trim()
   const canCreate =
-    trimmed.length > 0 &&
-    !items.some((item) => item.name.toLowerCase() === trimmed.toLowerCase())
+    trimmed.length > 0 && !items.some((item) => item.name.toLowerCase() === trimmed.toLowerCase())
 
   function handleOpenChange(next: boolean) {
     setOpen(next)
@@ -185,8 +196,10 @@ export function EntityPicker({
     setError(null)
     try {
       await action()
+      return true
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))
+      return false
     } finally {
       setIsPending(false)
     }
@@ -237,12 +250,19 @@ export function EntityPicker({
           {selected && colorOf && variant === "ghost" ? (
             <span
               className="truncate rounded-md px-2 py-0.5 text-xs font-medium"
-              style={{ backgroundColor: categoryTint(selected.id) }}
+              style={{
+                backgroundColor: `color-mix(in oklch, ${colorOf(selected.id)} 30%, transparent)`,
+              }}
             >
               {selected.name}
             </span>
           ) : (
-            <span className={cn("flex min-w-0 items-center gap-2", !selected && "text-muted-foreground")}>
+            <span
+              className={cn(
+                "flex min-w-0 items-center gap-2",
+                !selected && "text-muted-foreground"
+              )}
+            >
               {selected && colorOf ? (
                 <span
                   className="size-2 shrink-0 rounded-full"
@@ -258,7 +278,7 @@ export function EntityPicker({
             className={cn(
               "text-muted-foreground",
               variant === "ghost" &&
-                "[@media(hover:hover)]:opacity-0 group-hover/button:opacity-100 group-aria-expanded/button:opacity-100"
+                "group-hover/button:opacity-100 group-aria-expanded/button:opacity-100 [@media(hover:hover)]:opacity-0"
             )}
           />
         </Button>
@@ -280,14 +300,25 @@ export function EntityPicker({
 
               {items.map((item) =>
                 editingId === item.id ? (
-                  <EditRow
-                    key={item.id}
-                    item={item}
-                    types={types}
-                    isPending={isPending}
-                    onSave={(fields) => handleUpdate(item.id, fields)}
-                    onCancel={() => setEditingId(null)}
-                  />
+                  renderEditor ? (
+                    <div key={item.id}>
+                      {renderEditor({
+                        item,
+                        isPending,
+                        run,
+                        close: () => setEditingId(null),
+                      })}
+                    </div>
+                  ) : (
+                    <EditRow
+                      key={item.id}
+                      item={item}
+                      types={types}
+                      isPending={isPending}
+                      onSave={(fields) => handleUpdate(item.id, fields)}
+                      onCancel={() => setEditingId(null)}
+                    />
+                  )
                 ) : (
                   <CommandItem
                     key={item.id}
@@ -320,6 +351,11 @@ export function EntityPicker({
                         </span>
                       ) : null}
                     </div>
+                    {item.marker ? (
+                      <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+                        {item.marker}
+                      </span>
+                    ) : null}
                     {confirmingId === item.id ? (
                       <div className="flex items-center gap-1">
                         <Button

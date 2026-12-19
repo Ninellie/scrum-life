@@ -1,6 +1,8 @@
 export const ru = {
   nav: {
     wallet: "Кошелёк",
+    stats: "Статы",
+    events: "События",
     sprints: "Спринты",
   },
   common: {
@@ -9,6 +11,7 @@ export const ru = {
     cancel: "Отмена",
     edit: "Редактировать",
     save: "Сохранить",
+    close: "Закрыть",
     loadMore: "Показать ещё",
     error: "Не удалось загрузить данные",
   },
@@ -103,7 +106,92 @@ export const ru = {
       done: "Импортировано транзакций: {{count}}",
       row: "Строка {{row}}",
     },
-  },  header: {
+  },
+  stats: {
+    name: "Название",
+    date: "Дата",
+    start: "Начало",
+    end: "Конец",
+    nextDay: "(на след. день)",
+    description: "Описание",
+    points: "Баллы",
+    pointsShort: "б.",
+    more: "Ещё",
+    retry: "Повторить сохранение",
+    saving: "Сохранение…",
+    saveFailed: "Не удалось сохранить",
+    emptyTitle: "Событий за этот период нет",
+    duration: {
+      label: "Длительность",
+      hours: "{{count}} ч",
+      minutes: "{{count}} мин",
+    },
+    category: {
+      label: "Категория",
+      none: "Без категории",
+      color: "Цвет",
+      multiplier: "Множитель баллов",
+      nameRequired: "Введите название категории",
+      invalidMultiplier: "Введите множитель числом",
+      confirmMultiplier_one:
+        "Множитель изменится с {{from}} на {{to}}. Баллы пересчитаются у {{count}} события.",
+      confirmMultiplier_few:
+        "Множитель изменится с {{from}} на {{to}}. Баллы пересчитаются у {{count}} событий.",
+      confirmMultiplier_many:
+        "Множитель изменится с {{from}} на {{to}}. Баллы пересчитаются у {{count}} событий.",
+      confirmMultiplier_other:
+        "Множитель изменится с {{from}} на {{to}}. Баллы пересчитаются у {{count}} события.",
+      recalculate: "Пересчитать",
+    },
+    chart: {
+      useful: "Полезный счёт",
+      real: "Реальный счёт",
+      totalDuration: "Всего",
+    },
+    create: {
+      title: "Новое событие",
+      button: "Создать",
+    },
+    export: {
+      title: "Экспорт CSV",
+      filtered: "Только отфильтрованные",
+      all: "Все события",
+    },
+    import: {
+      title: "Импорт CSV",
+      format:
+        "Столбцы: startAt (yyyy-MM-ddTHH:mm), durationMinutes, name, description, category, color, multiplier. Первая строка заголовок. Обязательны startAt и durationMinutes.",
+      preview_one: "Будет импортировано: {{count}} событие. Новых категорий: {{categories}}",
+      preview_few: "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
+      preview_many: "Будет импортировано: {{count}} событий. Новых категорий: {{categories}}",
+      preview_other: "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
+      done: "Импортировано событий: {{count}}",
+    },
+    deleteAll: {
+      menuItem: "Удалить все статы…",
+      title: "Удалить все статы",
+      total: "Будет удалено событий: {{count}}",
+      warning: "Действие необратимо. Категории останутся.",
+      download: "Скачать резервную копию (CSV)",
+      prompt: "Для подтверждения введите «{{phrase}}»",
+      submit: "Удалить всё",
+      done: "Удалено событий: {{count}}",
+      close: "Закрыть",
+    },
+    calendar: {
+      today: "Сегодня",
+      previousWeek: "Предыдущая неделя",
+      nextWeek: "Следующая неделя",
+      openMonth: "Открыть календарь",
+      untitled: "Без названия",
+      created: "Событие создано",
+      deleted: "Событие удалено",
+      draftHint: "Введите название, чтобы создать событие",
+      undo: "Отменить",
+      panelEmpty: "Выберите событие или создайте новое, выделив время на сетке",
+    },
+  },
+  header: {
     currentSprint: "Текущий спринт",
     logout: "Выйти",
     theme: "Сменить тему",
