@@ -163,7 +163,7 @@ export const en = {
       menuItem: "Delete all stats…",
       title: "Delete all stats",
       total: "Events to delete: {{count}}",
-      warning: "This cannot be undone. Categories are kept.",
+      warning: "This cannot be undone. Categories are deleted too.",
       download: "Download a backup (CSV)",
       prompt: "Type “{{phrase}}” to confirm",
       submit: "Delete everything",

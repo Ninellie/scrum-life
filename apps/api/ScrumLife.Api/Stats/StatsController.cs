@@ -240,16 +240,24 @@ public class StatsController : ApiControllerBase
         return File(bytes, "text/csv", "stats.csv");
     }
 
-    /// <summary>Deletes all of the current user's stats. Requires an exact confirmation phrase.</summary>
+    /// <summary>
+    /// Deletes all of the current user's stats together with their stat categories.
+    /// Requires an exact confirmation phrase.
+    /// </summary>
     [HttpPost("delete-all")]
     [ProducesResponseType<DeleteAllStatsResultDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> DeleteAll(DeleteAllStatsRequest request, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId!.Value;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         var deleted = await _db.Stats.IgnoreQueryFilters()
             .Where(s => s.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
+        await _db.StatCategories.IgnoreQueryFilters()
+            .Where(c => c.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return Ok(new DeleteAllStatsResultDto(deleted));
     }
