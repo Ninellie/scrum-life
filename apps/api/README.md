@@ -51,3 +51,4 @@ Technical fields
 Time
 
 - The backend always works with time in UTC only: it stores, compares and returns it in UTC. Conversion to a local time zone is the client's responsibility.
+- Exception: a stat's (event's) `startAt`/`endAt` are local "wall clock" date-times with no timezone attached, stored as `timestamp without time zone` and serialized as `yyyy-MM-ddTHH:mm`. They are never converted or compared against UTC. Audit fields on stats and stat categories stay in UTC like everywhere else.

@@ -6,6 +6,7 @@ using ScrumLife.Api.Budget;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Settings;
 using ScrumLife.Api.Sprints;
+using ScrumLife.Api.Stats;
 
 namespace ScrumLife.Api.Data;
 
@@ -32,6 +33,10 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
     public DbSet<Place> Places => Set<Place>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    public DbSet<StatCategory> StatCategories => Set<StatCategory>();
+
+    public DbSet<Stat> Stats => Set<Stat>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -122,6 +127,41 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
             transaction.HasOne<Place>().WithMany().HasForeignKey(t => t.PlaceId).OnDelete(DeleteBehavior.SetNull);
             transaction.HasIndex(t => new { t.UserId, t.Date });
             transaction.HasQueryFilter(t => CurrentUserIsAdmin || t.UserId == CurrentUserId);
+        });
+
+        builder.Entity<StatCategory>(category =>
+        {
+            category.ToTable("stat_categories", table =>
+            {
+                table.HasCheckConstraint("ck_stat_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+                table.HasCheckConstraint(
+                    "ck_stat_categories_multiplier",
+                    $"multiplier between {StatRules.MinMultiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)} " +
+                    $"and {StatRules.MaxMultiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+            });
+            category.HasKey(c => c.Id);
+            category.Property(c => c.Name).HasMaxLength(StatRules.CategoryNameMaxLength).IsRequired();
+            category.Property(c => c.Color).HasMaxLength(7).IsRequired();
+            category.Property(c => c.Multiplier).HasPrecision(6, 2);
+            category.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+            category.HasQueryFilter(c => CurrentUserIsAdmin || c.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Stat>(stat =>
+        {
+            stat.ToTable("stats", table =>
+                table.HasCheckConstraint(
+                    "ck_stats_duration",
+                    $"duration_minutes between {StatRules.MinDurationMinutes} and {StatRules.MaxDurationMinutes} " +
+                    $"and duration_minutes % {StatRules.DurationStepMinutes} = 0"));
+            stat.HasKey(s => s.Id);
+            stat.Property(s => s.Name).HasMaxLength(StatRules.StatNameMaxLength);
+            stat.Property(s => s.Description).HasMaxLength(StatRules.DescriptionMaxLength);
+            stat.Property(s => s.StartAt).HasColumnType("timestamp without time zone");
+            stat.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+            stat.HasOne(s => s.Category).WithMany().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            stat.HasIndex(s => new { s.UserId, s.StartAt, s.Id });
+            stat.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
         });
 
         builder.Entity<UserSettings>(settings =>

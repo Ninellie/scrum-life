@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Budget;
 using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
+using ScrumLife.Api.Stats;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -113,6 +114,7 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddScoped<TransactionImporter>();
+builder.Services.AddScoped<StatImporter>();
 builder.Services.AddHostedService<DatabaseInitializer>();
 
 var app = builder.Build();

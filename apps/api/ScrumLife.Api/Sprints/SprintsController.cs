@@ -58,14 +58,14 @@ public class SprintsController : ApiControllerBase
         return Ok(new CursorPage<SprintDto>(items, nextCursor, hasMore));
     }
 
-    /// <summary>Returns the sprint that covers today (UTC), if any.</summary>
+    /// <summary>Returns the sprint that covers the given date, or today (UTC) if 'date' is omitted.</summary>
     [HttpGet("current")]
     [ProducesResponseType<SprintDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Current(CancellationToken cancellationToken)
+    public async Task<IActionResult> Current([FromQuery] DateOnly? date, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId!.Value;
-        var today = Today();
+        var today = date ?? Today();
 
         var sprint = await _db.Sprints.AsNoTracking()
             .FirstOrDefaultAsync(

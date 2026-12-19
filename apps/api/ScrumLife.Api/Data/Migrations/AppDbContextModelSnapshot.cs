@@ -351,6 +351,128 @@ namespace ScrumLife.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ScrumLife.Api.Stats.Stat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stats");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_stats_category_id");
+
+                    b.HasIndex("UserId", "StartAt", "Id")
+                        .HasDatabaseName("ix_stats_user_id_start_at_id");
+
+                    b.ToTable("stats", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stats_duration", "duration_minutes between 15 and 1440 and duration_minutes % 15 = 0");
+                        });
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Stats.StatCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("Multiplier")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("multiplier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stat_categories");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_stat_categories_user_id");
+
+                    b.ToTable("stat_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stat_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+
+                            t.HasCheckConstraint("ck_stat_categories_multiplier", "multiplier between -100 and 100");
+                        });
+                });
+
             modelBuilder.Entity("ScrumLife.Api.Data.AppRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -645,6 +767,34 @@ namespace ScrumLife.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sprints_users_user_id");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Stats.Stat", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Stats.StatCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_stats_stat_categories_category_id");
+
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stats_users_user_id");
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Stats.StatCategory", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stat_categories_users_user_id");
                 });
 #pragma warning restore 612, 618
         }
