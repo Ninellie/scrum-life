@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Common;
@@ -153,7 +155,7 @@ public class TransactionsController : ApiControllerBase
     /// <summary>
     /// Imports transactions from a CSV file (UTF-8, comma-separated, header row required).
     /// Columns: date (yyyy-MM-dd), amount (positive), category, name (optional, short title), type (income or expense, required only
-    /// for a new category), place (optional), note (optional). The type of a transaction comes from its
+    /// for a new category), place (optional), note (optional), color (#rrggbb, used only for a new category). The type of a transaction comes from its
     /// category. Missing categories and places are created.
     /// With dryRun=true nothing is saved and the report shows what would happen.
     /// Nothing is saved if the report contains errors.
@@ -190,6 +192,82 @@ public class TransactionsController : ApiControllerBase
         }
     }
 
+    /// <summary>Returns the total number of the current user's transactions, regardless of filters.</summary>
+    [HttpGet("count")]
+    [ProducesResponseType<TransactionsCountDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Count(CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.UserId!.Value;
+        var count = await _db.Transactions.AsNoTracking().CountAsync(t => t.UserId == userId, cancellationToken);
+        return Ok(new TransactionsCountDto(count));
+    }
+
+    /// <summary>
+    /// Exports transactions as CSV in the import format, either filtered or all of the user's transactions.
+    /// </summary>
+    [HttpGet("export")]
+    [Produces("text/csv")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Export([FromQuery] TransactionsExportQuery query, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.UserId!.Value;
+        var transactions = _db.Transactions.AsNoTracking().Include(t => t.Category).Where(t => t.UserId == userId);
+
+        if (query.Scope == "filtered")
+        {
+            transactions = transactions.ApplyFilters(query.From, query.To, query.Type, query.CategoryIds, query.PlaceIds);
+        }
+
+        var rows = await transactions.OrderBy(t => t.Date).ThenBy(t => t.Id).ToListAsync(cancellationToken);
+        var placeNames = await _db.Places.AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken);
+
+        var csv = new StringBuilder();
+        csv.AppendLine("date,amount,category,name,type,place,note,color");
+        foreach (var transaction in rows)
+        {
+            var placeName = transaction.PlaceId is { } placeId ? placeNames.GetValueOrDefault(placeId) : null;
+            csv.AppendLine(string.Join(
+                ",",
+                CsvWriter.Field(transaction.Date.ToString("yyyy-MM-dd")),
+                CsvWriter.Field(transaction.Amount.ToString(CultureInfo.InvariantCulture)),
+                CsvWriter.Field(transaction.Category.Name),
+                CsvWriter.Field(transaction.Name ?? string.Empty),
+                CsvWriter.Field(transaction.Category.Type.ToString().ToLowerInvariant()),
+                CsvWriter.Field(placeName ?? string.Empty),
+                CsvWriter.Field(transaction.Note ?? string.Empty),
+                CsvWriter.Field(transaction.Category.Color)));
+        }
+
+        return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv", "transactions.csv");
+    }
+
+    /// <summary>
+    /// Deletes all of the current user's transactions together with their categories and places.
+    /// Requires an exact confirmation phrase.
+    /// </summary>
+    [HttpPost("delete-all")]
+    [ProducesResponseType<DeleteAllTransactionsResultDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> DeleteAll(DeleteAllTransactionsRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.UserId!.Value;
+        await using var dbTransaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var deleted = await _db.Transactions.IgnoreQueryFilters()
+            .Where(t => t.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await _db.Categories.IgnoreQueryFilters()
+            .Where(c => c.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await _db.Places.IgnoreQueryFilters()
+            .Where(p => p.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        return Ok(new DeleteAllTransactionsResultDto(deleted));
+    }
     private async Task<(Category? Category, ObjectResult? Failure)> ResolveReferencesAsync(
         Guid userId,
         TransactionRequest request,

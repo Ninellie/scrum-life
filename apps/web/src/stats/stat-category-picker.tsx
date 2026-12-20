@@ -3,15 +3,12 @@ import { CheckIcon, XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EntityPicker, type PickerEditorProps } from "@/budget/entity-picker"
+import { ColorSwatches } from "@/components/color-swatches"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  formatMultiplier,
-  nextPaletteColor,
-  NEUTRAL_COLOR,
-  STAT_PALETTE,
-} from "@/stats/stat-colors"
+import { CATEGORY_PALETTE, NEUTRAL_COLOR, nextPaletteColor } from "@/lib/category-colors"
+import { formatMultiplier } from "@/stats/stat-colors"
 import {
   useCreateStatCategory,
   useDeleteStatCategory,
@@ -19,7 +16,6 @@ import {
   useUpdateStatCategory,
   type StatCategory,
 } from "@/stats/use-stats"
-import { cn } from "@/lib/utils"
 
 const MIN_MULTIPLIER = -100
 const MAX_MULTIPLIER = 100
@@ -55,7 +51,7 @@ function CategoryEditor({ category, isPending, run, close }: CategoryEditorProps
   const usageCount = category.usageCount ?? 0
 
   const [name, setName] = useState(category.name ?? "")
-  const [color, setColor] = useState(category.color ?? STAT_PALETTE[0])
+  const [color, setColor] = useState(category.color ?? CATEGORY_PALETTE[0])
   const [multiplierText, setMultiplierText] = useState(() =>
     formatMultiplierInput(originalMultiplier, i18n.language)
   )
@@ -133,30 +129,12 @@ function CategoryEditor({ category, isPending, run, close }: CategoryEditorProps
         disabled={pendingMultiplier !== null}
         onChange={(event) => setName(event.target.value)}
       />
-      <div
-        className="flex flex-wrap gap-1.5"
-        role="radiogroup"
-        aria-label={t("stats.category.color")}
-      >
-        {STAT_PALETTE.map((swatch) => (
-          <button
-            key={swatch}
-            type="button"
-            role="radio"
-            aria-checked={color === swatch}
-            aria-label={swatch}
-            disabled={pendingMultiplier !== null}
-            className={cn(
-              "flex size-6 items-center justify-center rounded-full ring-offset-2 ring-offset-muted outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              color === swatch && "ring-2 ring-foreground"
-            )}
-            style={{ backgroundColor: swatch }}
-            onClick={() => setColor(swatch)}
-          >
-            {color === swatch ? <CheckIcon className="size-3 text-black/70" /> : null}
-          </button>
-        ))}
-      </div>
+      <ColorSwatches
+        value={color}
+        label={t("stats.category.color")}
+        disabled={pendingMultiplier !== null}
+        onChange={setColor}
+      />
       <div className="flex items-center gap-2">
         <label htmlFor="stat-category-multiplier" className="text-sm text-muted-foreground">
           {t("stats.category.multiplier")}

@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using ScrumLife.Api.Common;
 
@@ -114,6 +114,44 @@ public class ListTransactionsQueryValidator : AbstractValidator<ListTransactions
             .WithMessage("Sort must be one of: date, -date.");
         RuleFor(q => q.Cursor).ValidCursor(cursor =>
             ListTransactionsQuery.TryParseDate(cursor.SortValue, out _) && Guid.TryParse(cursor.Key, out _));
+        RuleFor(q => q.Type)
+            .Must(type => type is null or "income" or "expense")
+            .WithMessage("Type must be one of: income, expense.");
+        RuleFor(q => q.To)
+            .GreaterThanOrEqualTo(q => q.From!.Value)
+            .When(q => q.From.HasValue && q.To.HasValue)
+            .WithMessage("The 'to' date must not be earlier than the 'from' date.");
+    }
+}
+
+public class TransactionsExportQuery
+{
+    /// <summary>Export scope: "filtered" (apply the filters below) or "all" (every transaction of the user).</summary>
+    [FromQuery(Name = "scope")]
+    public string Scope { get; set; } = "all";
+
+    [FromQuery(Name = "from")]
+    public DateOnly? From { get; set; }
+
+    [FromQuery(Name = "to")]
+    public DateOnly? To { get; set; }
+
+    [FromQuery(Name = "type")]
+    public string? Type { get; set; }
+
+    [FromQuery(Name = "categoryIds")]
+    public List<Guid>? CategoryIds { get; set; }
+
+    [FromQuery(Name = "placeIds")]
+    public List<Guid>? PlaceIds { get; set; }
+}
+
+public class TransactionsExportQueryValidator : AbstractValidator<TransactionsExportQuery>
+{
+    public TransactionsExportQueryValidator()
+    {
+        RuleFor(q => q.Scope).Must(scope => scope is "filtered" or "all")
+            .WithMessage("Scope must be one of: filtered, all.");
         RuleFor(q => q.Type)
             .Must(type => type is null or "income" or "expense")
             .WithMessage("Type must be one of: income, expense.");

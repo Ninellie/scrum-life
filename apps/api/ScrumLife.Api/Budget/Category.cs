@@ -14,6 +14,8 @@ public class Category : IAuditable
 
     public string? Description { get; set; }
 
+    public string Color { get; set; } = string.Empty;
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

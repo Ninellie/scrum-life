@@ -91,6 +91,7 @@ public class CategoriesController : ApiControllerBase
             Name = request.Name.Trim(),
             Type = request.Type,
             Description = BudgetRules.NormalizeText(request.Description),
+            Color = request.Color,
         };
         _db.Categories.Add(category);
 
@@ -131,6 +132,7 @@ public class CategoriesController : ApiControllerBase
         category.Name = request.Name.Trim();
         category.Type = request.Type;
         category.Description = BudgetRules.NormalizeText(request.Description);
+        category.Color = request.Color;
 
         try
         {
@@ -188,6 +190,6 @@ public class CategoriesController : ApiControllerBase
 
     private static CategoryDto ToDto(Category category, int usageCount)
     {
-        return new CategoryDto(category.Id, category.Name, category.Type, category.Description, usageCount);
+        return new CategoryDto(category.Id, category.Name, category.Type, category.Description, category.Color, usageCount);
     }
 }

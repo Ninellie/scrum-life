@@ -10,6 +10,8 @@ public static class BudgetRules
     public const int TransactionNameMaxLength = 40;
     public const decimal MaxAmount = 1_000_000_000_000m;
 
+    public const string DeleteAllConfirmation = "delete all my transactions";
+
     public static IRuleBuilderOptions<T, string> ValidName<T>(this IRuleBuilder<T, string> rule)
     {
         return rule

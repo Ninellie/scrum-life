@@ -1,32 +1,15 @@
-const LIGHTNESS = [0.74, 0.8, 0.68] as const
+import { useCallback, useMemo } from "react"
 
-function hash(value: string) {
-  let result = 2166136261
-  for (let index = 0; index < value.length; index++) {
-    result ^= value.charCodeAt(index)
-    result = Math.imul(result, 16777619)
-  }
+import { useCategories } from "@/budget/use-budget"
+import { NEUTRAL_COLOR } from "@/lib/category-colors"
 
-  return result >>> 0
-}
+/** Color of a category; an unknown category is neutral. */
+export function useCategoryColor() {
+  const categories = useCategories()
+  const colors = useMemo(
+    () => new Map((categories.data ?? []).map((category) => [category.id!, category.color!])),
+    [categories.data]
+  )
 
-const cache = new Map<string, string>()
-
-export function categoryColor(id: string) {
-  const cached = cache.get(id)
-  if (cached) {
-    return cached
-  }
-
-  const value = hash(id)
-  const hue = value % 360
-  const lightness = LIGHTNESS[Math.floor(value / 360) % LIGHTNESS.length]
-  const color = `oklch(${lightness} 0.14 ${hue})`
-  cache.set(id, color)
-
-  return color
-}
-
-export function categoryTint(id: string) {
-  return `color-mix(in oklch, ${categoryColor(id)} 30%, transparent)`
+  return useCallback((id: string) => colors.get(id) ?? NEUTRAL_COLOR, [colors])
 }

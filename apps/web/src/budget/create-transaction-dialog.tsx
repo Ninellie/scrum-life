@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { PlusIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import { todayLocal } from "@/budget/budget-utils"
 import { CategoryPicker } from "@/budget/category-picker"
 import { collectMessages, fieldInvalid } from "@/budget/error-messages"
 import { PlacePicker } from "@/budget/place-picker"
-import { useCreateTransaction } from "@/budget/use-budget"
+import { removeTransaction, useCreateTransaction } from "@/budget/use-budget"
 import { DatePicker } from "@/components/date-picker"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -20,12 +22,14 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { UNDO_TOAST_MS } from "@/lib/undo-toast"
 
 const NAME_INPUT_ID = "create-transaction-name"
 
 function CreateForm({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation()
   const create = useCreateTransaction()
+  const queryClient = useQueryClient()
 
   const [name, setName] = useState("")
   const [amount, setAmount] = useState("")
@@ -53,8 +57,25 @@ function CreateForm({ onDone }: { onDone: () => void }) {
     }
 
     try {
-      await create.mutateAsync({ date, name, amount: value, categoryId, placeId, note })
+      const created = await create.mutateAsync({
+        date,
+        name,
+        amount: value,
+        categoryId,
+        placeId,
+        note,
+      })
       onDone()
+      toast(t("budget.toast.created"), {
+        duration: UNDO_TOAST_MS,
+        action: {
+          label: t("budget.toast.undo"),
+          onClick: () =>
+            void removeTransaction(queryClient, created.id!).catch((error: unknown) =>
+              toast.error(error instanceof Error ? error.message : t("common.error")),
+            ),
+        },
+      })
     } catch {
       // The error is shown in the form.
     }
@@ -148,7 +169,6 @@ export function CreateTransactionDialog() {
         <Button
           size="icon"
           aria-label={t("budget.add")}
-          title={t("budget.add")}
           className="bg-chart-2 text-[oklch(0.25_0.05_230)] hover:bg-chart-2/80"
         >
           <PlusIcon />

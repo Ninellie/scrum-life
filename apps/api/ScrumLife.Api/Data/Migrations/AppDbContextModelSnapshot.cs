@@ -17,7 +17,7 @@ namespace ScrumLife.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -183,6 +183,12 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -228,6 +234,8 @@ namespace ScrumLife.Api.Data.Migrations
 
                     b.ToTable("categories", null, t =>
                         {
+                            t.HasCheckConstraint("ck_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+
                             t.HasCheckConstraint("ck_categories_type", "type in ('Income', 'Expense')");
                         });
                 });
@@ -348,128 +356,6 @@ namespace ScrumLife.Api.Data.Migrations
                     b.ToTable("transactions", null, t =>
                         {
                             t.HasCheckConstraint("ck_transactions_amount_positive", "amount > 0");
-                        });
-                });
-
-            modelBuilder.Entity("ScrumLife.Api.Stats.Stat", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("CategoryId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("category_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("description");
-
-                    b.Property<int>("DurationMinutes")
-                        .HasColumnType("integer")
-                        .HasColumnName("duration_minutes");
-
-                    b.Property<string>("Name")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("name");
-
-                    b.Property<DateTime>("StartAt")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("start_at");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_stats");
-
-                    b.HasIndex("CategoryId")
-                        .HasDatabaseName("ix_stats_category_id");
-
-                    b.HasIndex("UserId", "StartAt", "Id")
-                        .HasDatabaseName("ix_stats_user_id_start_at_id");
-
-                    b.ToTable("stats", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_stats_duration", "duration_minutes between 15 and 1440 and duration_minutes % 15 = 0");
-                        });
-                });
-
-            modelBuilder.Entity("ScrumLife.Api.Stats.StatCategory", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<string>("Color")
-                        .IsRequired()
-                        .HasMaxLength(7)
-                        .HasColumnType("character varying(7)")
-                        .HasColumnName("color");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<decimal>("Multiplier")
-                        .HasPrecision(6, 2)
-                        .HasColumnType("numeric(6,2)")
-                        .HasColumnName("multiplier");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("name");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid>("UpdatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("updated_by");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_stat_categories");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_stat_categories_user_id");
-
-                    b.ToTable("stat_categories", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_stat_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
-
-                            t.HasCheckConstraint("ck_stat_categories_multiplier", "multiplier between -100 and 100");
                         });
                 });
 
@@ -644,6 +530,128 @@ namespace ScrumLife.Api.Data.Migrations
                             t.HasCheckConstraint("ck_sprints_ends_on_sunday", "extract(isodow from end_date) = 7");
 
                             t.HasCheckConstraint("ck_sprints_starts_on_monday", "extract(isodow from start_date) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Stats.Stat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("StartAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stats");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_stats_category_id");
+
+                    b.HasIndex("UserId", "StartAt", "Id")
+                        .HasDatabaseName("ix_stats_user_id_start_at_id");
+
+                    b.ToTable("stats", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stats_duration", "duration_minutes between 15 and 1440 and duration_minutes % 15 = 0");
+                        });
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Stats.StatCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("Multiplier")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("multiplier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stat_categories");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_stat_categories_user_id");
+
+                    b.ToTable("stat_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stat_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+
+                            t.HasCheckConstraint("ck_stat_categories_multiplier", "multiplier between -100 and 100");
                         });
                 });
 

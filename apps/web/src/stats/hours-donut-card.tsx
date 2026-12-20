@@ -8,7 +8,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { NEUTRAL_COLOR } from "@/stats/stat-colors"
+import { NEUTRAL_COLOR } from "@/lib/category-colors"
 import { useStatFormat } from "@/stats/stat-format"
 import type { StatsSummary } from "@/stats/use-stats"
 

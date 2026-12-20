@@ -1,14 +1,31 @@
-import { ArrowLeftRightIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react"
+import { useState } from "react"
+import {
+  ArrowLeftRightIcon,
+  DownloadIcon,
+  EllipsisIcon,
+  Trash2Icon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
-import { categoryColor } from "@/budget/category-color"
+import { useCategoryColor } from "@/budget/category-color"
 import { CreateTransactionDialog } from "@/budget/create-transaction-dialog"
 import { CsvImportDialog } from "@/budget/csv-import"
+import { DeleteAllTransactionsDialog } from "@/budget/delete-all-transactions-dialog"
 import type { KindFilter, TransactionFilters } from "@/budget/filters"
 import { MultiSelectFilter } from "@/budget/multi-select-filter"
 import { PeriodPicker } from "@/budget/period-picker"
 import { SprintFilter } from "@/budget/sprint-filter"
-import { useCategories, usePlaces } from "@/budget/use-budget"
+import { downloadTransactionsCsv, useCategories, usePlaces } from "@/budget/use-budget"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type FilterBarProps = {
@@ -20,6 +37,8 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
   const places = usePlaces()
+  const categoryColor = useCategoryColor()
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
   const categoryOptions = (categories.data ?? []).map(
     (category) => ({
@@ -32,6 +51,14 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
     id: place.id!,
     name: place.name!,
   }))
+
+  async function handleExport(scope: "filtered" | "all") {
+    try {
+      await downloadTransactionsCsv(scope, filters)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t("common.error"))
+    }
+  }
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -80,7 +107,36 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
       <div className="ml-auto flex items-center gap-2">
         <CreateTransactionDialog />
         <CsvImportDialog />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label={t("budget.export.title")}>
+              <DownloadIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem onSelect={() => void handleExport("filtered")}>
+              {t("budget.export.filtered")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void handleExport("all")}>
+              {t("budget.export.all")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" aria-label={t("budget.moreActions")}>
+              <EllipsisIcon />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
+              <Trash2Icon />
+              {t("budget.deleteAll.menuItem")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+      <DeleteAllTransactionsDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
     </div>
   )
 }

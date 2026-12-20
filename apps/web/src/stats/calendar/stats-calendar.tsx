@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { todayLocal } from "@/budget/budget-utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { UNDO_TOAST_MS } from "@/lib/undo-toast"
 import {
   CalendarGrid,
   type CalendarGridHandle,
@@ -30,7 +31,6 @@ import {
 } from "@/stats/use-stats"
 
 const NARROW_WIDTH_PX = 1100
-const UNDO_TOAST_MS = 5000
 const DATA_DEBOUNCE_MS = 120
 const PREFETCH_DAYS = 7
 const EDITABLE_TARGET = "input, textarea, select, [contenteditable='true'], [role='dialog']"

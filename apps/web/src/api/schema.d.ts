@@ -1988,7 +1988,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Deletes all of the current user's stats. Requires an exact confirmation phrase. */
+        /**
+         * Deletes all of the current user's stats together with their stat categories.
+         *     Requires an exact confirmation phrase.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2382,7 +2385,7 @@ export interface paths {
         /**
          * Imports transactions from a CSV file (UTF-8, comma-separated, header row required).
          *     Columns: date (yyyy-MM-dd), amount (positive), category, name (optional, short title), type (income or expense, required only
-         *     for a new category), place (optional), note (optional). The type of a transaction comes from its
+         *     for a new category), place (optional), note (optional), color (#rrggbb, used only for a new category). The type of a transaction comes from its
          *     category. Missing categories and places are created.
          *     With dryRun=true nothing is saved and the report shows what would happen.
          *     Nothing is saved if the report contains errors.
@@ -2434,6 +2437,176 @@ export interface paths {
                 };
                 /** @description Conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the total number of the current user's transactions, regardless of filters. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TransactionsCountDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exports transactions as CSV in the import format, either filtered or all of the user's transactions. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Export scope: "filtered" (apply the filters below) or "all" (every transaction of the user). */
+                    scope?: string;
+                    from?: string;
+                    to?: string;
+                    type?: string;
+                    categoryIds?: string[];
+                    placeIds?: string[];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/delete-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deletes all of the current user's transactions together with their categories and places.
+         *     Requires an exact confirmation phrase.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DeleteAllTransactionsRequest"];
+                    "text/json": components["schemas"]["DeleteAllTransactionsRequest"];
+                    "application/*+json": components["schemas"]["DeleteAllTransactionsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeleteAllTransactionsResultDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2879,6 +3052,7 @@ export interface components {
             name?: string | null;
             type?: components["schemas"]["CategoryType"];
             description?: string | null;
+            color?: string | null;
             /** Format: int32 */
             usageCount?: number;
         };
@@ -2891,6 +3065,7 @@ export interface components {
             name?: string | null;
             type?: components["schemas"]["CategoryType"];
             description?: string | null;
+            color?: string | null;
         };
         CategoryTotalDto: {
             /** Format: uuid */
@@ -2917,6 +3092,13 @@ export interface components {
             confirmation?: string | null;
         };
         DeleteAllStatsResultDto: {
+            /** Format: int32 */
+            deleted?: number;
+        };
+        DeleteAllTransactionsRequest: {
+            confirmation?: string | null;
+        };
+        DeleteAllTransactionsResultDto: {
             /** Format: int32 */
             deleted?: number;
         };
@@ -3114,6 +3296,10 @@ export interface components {
             /** Format: uuid */
             placeId?: string | null;
             note?: string | null;
+        };
+        TransactionsCountDto: {
+            /** Format: int32 */
+            count?: number;
         };
         UpdateSprintRequest: {
             /** Format: date */

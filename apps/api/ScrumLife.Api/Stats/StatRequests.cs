@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
+using ScrumLife.Api.Common;
 
 namespace ScrumLife.Api.Stats;
 
@@ -10,7 +11,7 @@ public class StatCategoryRequestValidator : AbstractValidator<StatCategoryReques
     public StatCategoryRequestValidator()
     {
         RuleFor(r => r.Name).ValidCategoryName();
-        RuleFor(r => r.Color).Must(StatRules.IsValidColor).WithMessage("Color must be in the #rrggbb format.");
+        RuleFor(r => r.Color).Must(CategoryColors.IsValid).WithMessage("Color must be in the #rrggbb format.");
         RuleFor(r => r.Multiplier)
             .Must(StatRules.IsValidMultiplier)
             .WithMessage(

@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query"
 
 import { toApiError, unwrap } from "@/api/api-error"
@@ -17,7 +18,12 @@ export type Transaction = components["schemas"]["TransactionDto"]
 export type CategoryType = components["schemas"]["CategoryType"]
 export type ImportReport = components["schemas"]["ImportReportDto"]
 
-export type CategoryInput = { name: string; type: CategoryType; description: string }
+export type CategoryInput = {
+  name: string
+  type: CategoryType
+  description: string
+  color: string
+}
 export type PlaceInput = { name: string; description: string }
 export type TransactionInput = {
   date: string
@@ -37,6 +43,7 @@ export const budgetKeys = {
   places: ["budget", "places"] as const,
   transactions: (filters: TransactionFilters) => ["budget", "transactions", filters] as const,
   summary: (filters: TransactionFilters) => ["budget", "summary", filters] as const,
+  count: ["budget", "count"] as const,
 }
 
 function sortByUsage<T extends { name?: string | null; usageCount?: number }>(items: T[]) {
@@ -225,6 +232,17 @@ export function useDeleteTransaction() {
     onSuccess: invalidate,
   })
 }
+/** Creates a transaction outside of a component; used to undo a deletion after the row is gone. */
+export async function restoreTransaction(queryClient: QueryClient, input: TransactionInput) {
+  await unwrap(api.POST("/api/transactions", { body: input }))
+  await queryClient.invalidateQueries({ queryKey: budgetKeys.all })
+}
+
+/** Deletes a transaction outside of a component; used to undo a creation. */
+export async function removeTransaction(queryClient: QueryClient, id: string) {
+  await unwrap(api.DELETE("/api/transactions/{id}", { params: { path: { id } } }))
+  await queryClient.invalidateQueries({ queryKey: budgetKeys.all })
+}
 export function useImportTransactions() {
   const invalidate = useInvalidateBudget()
 
@@ -246,4 +264,59 @@ export function useImportTransactions() {
     },
     onSuccess: (report) => (report.committed ? invalidate() : undefined),
   })
+}
+
+export function useTransactionsCount(enabled = true) {
+  return useQuery({
+    queryKey: budgetKeys.count,
+    enabled,
+    queryFn: async () => (await unwrap(api.GET("/api/transactions/count"))).count ?? 0,
+  })
+}
+
+export function useDeleteAllTransactions() {
+  const invalidate = useInvalidateBudget()
+
+  return useMutation({
+    mutationFn: (confirmation: string) =>
+      unwrap(api.POST("/api/transactions/delete-all", { body: { confirmation } })),
+    onSuccess: invalidate,
+  })
+}
+
+export async function downloadTransactionsCsv(
+  scope: "filtered" | "all",
+  filters?: TransactionFilters
+) {
+  const params = new URLSearchParams({ scope })
+  if (scope === "filtered" && filters) {
+    const query = toFilterQuery(filters)
+    if (query.from) {
+      params.set("from", query.from)
+    }
+    if (query.to) {
+      params.set("to", query.to)
+    }
+    if (query.type) {
+      params.set("type", query.type)
+    }
+    for (const id of query.categoryIds ?? []) {
+      params.append("categoryIds", id)
+    }
+    for (const id of query.placeIds ?? []) {
+      params.append("placeIds", id)
+    }
+  }
+
+  const response = await fetch(`/api/transactions/export?${params}`)
+  if (!response.ok) {
+    throw toApiError(response.status, await response.json().catch(() => null))
+  }
+
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement("a")
+  link.href = url
+  link.download = "transactions.csv"
+  link.click()
+  URL.revokeObjectURL(url)
 }

@@ -18,7 +18,7 @@ import { DeleteAllStatsDialog } from "@/stats/delete-all-stats-dialog"
 import type { ResolvedStatFilters, StatFilters } from "@/stats/stat-filters"
 import { StatsCsvImportDialog } from "@/stats/stats-csv-import"
 import { downloadStatsCsv, useStatCategories } from "@/stats/use-stats"
-import { NEUTRAL_COLOR } from "@/stats/stat-colors"
+import { NEUTRAL_COLOR } from "@/lib/category-colors"
 
 const UNCATEGORIZED_ID = "__uncategorized__"
 

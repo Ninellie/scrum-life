@@ -1,6 +1,6 @@
-﻿import { useTranslation } from "react-i18next"
+import { useTranslation } from "react-i18next"
 
-import { categoryColor } from "@/budget/category-color"
+import { useCategoryColor } from "@/budget/category-color"
 import { EntityPicker } from "@/budget/entity-picker"
 import {
   useCategories,
@@ -9,6 +9,7 @@ import {
   useUpdateCategory,
   type CategoryType,
 } from "@/budget/use-budget"
+import { CATEGORY_PALETTE, nextPaletteColor } from "@/lib/category-colors"
 
 type CategoryPickerProps = {
   value: string | null
@@ -21,6 +22,7 @@ type CategoryPickerProps = {
 export function CategoryPicker({ value, variant, size, invalid, onChange }: CategoryPickerProps) {
   const { t } = useTranslation()
   const categories = useCategories()
+  const categoryColor = useCategoryColor()
   const create = useCreateCategory()
   const update = useUpdateCategory()
   const remove = useDeleteCategory()
@@ -29,7 +31,8 @@ export function CategoryPicker({ value, variant, size, invalid, onChange }: Cate
     { value: "expense", label: t("budget.type.expense"), marker: "−" },
     { value: "income", label: t("budget.type.income"), marker: "+" },
   ]
-  const items = (categories.data ?? []).map((category) => ({
+  const list = categories.data ?? []
+  const items = list.map((category) => ({
     id: category.id!,
     name: category.name!,
     description: category.description,
@@ -45,6 +48,7 @@ export function CategoryPicker({ value, variant, size, invalid, onChange }: Cate
       size={size}
       invalid={invalid}
       colorOf={categoryColor}
+      colorLabel={t("budget.categoryColor")}
       aria-label={t("budget.category")}
       placeholder={t("budget.category")}
       onChange={onChange}
@@ -53,6 +57,7 @@ export function CategoryPicker({ value, variant, size, invalid, onChange }: Cate
           name,
           type: type as CategoryType,
           description: "",
+          color: nextPaletteColor(list.length),
         })
         return { id: created.id!, name: created.name!, type: created.type }
       }}
@@ -62,6 +67,7 @@ export function CategoryPicker({ value, variant, size, invalid, onChange }: Cate
           name: fields.name,
           description: fields.description,
           type: fields.type as CategoryType,
+          color: fields.color ?? CATEGORY_PALETTE[0],
         })
       }}
       onDelete={async (id) => {

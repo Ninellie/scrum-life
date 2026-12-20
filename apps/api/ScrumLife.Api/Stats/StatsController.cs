@@ -227,13 +227,13 @@ public class StatsController : ApiControllerBase
             var category = stat.Category;
             csv.AppendLine(string.Join(
                 ",",
-                Csv(startAt),
-                Csv(stat.DurationMinutes.ToString()),
-                Csv(stat.Name ?? string.Empty),
-                Csv(stat.Description ?? string.Empty),
-                Csv(category?.Name ?? string.Empty),
-                Csv(category?.Color ?? string.Empty),
-                Csv(category is null ? string.Empty : category.Multiplier.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                CsvWriter.Field(startAt),
+                CsvWriter.Field(stat.DurationMinutes.ToString()),
+                CsvWriter.Field(stat.Name ?? string.Empty),
+                CsvWriter.Field(stat.Description ?? string.Empty),
+                CsvWriter.Field(category?.Name ?? string.Empty),
+                CsvWriter.Field(category?.Color ?? string.Empty),
+                CsvWriter.Field(category is null ? string.Empty : category.Multiplier.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         }
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());
@@ -282,13 +282,6 @@ public class StatsController : ApiControllerBase
     private ObjectResult StatNotFound()
     {
         return ProblemResult(StatusCodes.Status404NotFound, "The stat was not found.");
-    }
-
-    private static string Csv(string value)
-    {
-        return value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r')
-            ? $"\"{value.Replace("\"", "\"\"")}\""
-            : value;
     }
 
     private static StatDto ToDto(Stat stat, decimal multiplier)

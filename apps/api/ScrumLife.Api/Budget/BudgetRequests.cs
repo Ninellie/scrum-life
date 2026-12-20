@@ -1,8 +1,9 @@
 using FluentValidation;
+using ScrumLife.Api.Common;
 
 namespace ScrumLife.Api.Budget;
 
-public record CategoryRequest(string Name, CategoryType Type, string? Description);
+public record CategoryRequest(string Name, CategoryType Type, string? Description, string Color);
 
 public class CategoryRequestValidator : AbstractValidator<CategoryRequest>
 {
@@ -11,6 +12,19 @@ public class CategoryRequestValidator : AbstractValidator<CategoryRequest>
         RuleFor(r => r.Name).ValidName();
         RuleFor(r => r.Type).IsInEnum().WithMessage("Type must be one of: income, expense.");
         RuleFor(r => r.Description).ValidDescription();
+        RuleFor(r => r.Color).Must(CategoryColors.IsValid).WithMessage("Color must be in the #rrggbb format.");
+    }
+}
+
+public record DeleteAllTransactionsRequest(string Confirmation);
+
+public class DeleteAllTransactionsRequestValidator : AbstractValidator<DeleteAllTransactionsRequest>
+{
+    public DeleteAllTransactionsRequestValidator()
+    {
+        RuleFor(r => r.Confirmation)
+            .Equal(BudgetRules.DeleteAllConfirmation)
+            .WithMessage($"Confirmation must be exactly '{BudgetRules.DeleteAllConfirmation}'.");
     }
 }
 

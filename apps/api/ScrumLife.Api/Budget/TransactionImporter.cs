@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
 
 namespace ScrumLife.Api.Budget;
@@ -86,6 +87,7 @@ public class TransactionImporter
                 var placeName = Field("place");
                 var note = Field("note");
                 var transactionName = Field("name");
+                var colorText = Field("color");
 
                 if (!DateOnly.TryParseExact(dateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
                 {
@@ -172,6 +174,7 @@ public class TransactionImporter
                                 UserId = userId,
                                 Name = categoryName,
                                 Type = declaredType.Value,
+                                Color = CategoryColors.IsValid(colorText) ? colorText : CategoryColors.Next(categories.Count),
                             };
                             categories[categoryName] = category;
                             newCategories.Add(category);

@@ -95,11 +95,15 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
         builder.Entity<Category>(category =>
         {
             category.ToTable("categories", table =>
-                table.HasCheckConstraint("ck_categories_type", "type in ('Income', 'Expense')"));
+            {
+                table.HasCheckConstraint("ck_categories_type", "type in ('Income', 'Expense')");
+                table.HasCheckConstraint("ck_categories_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+            });
             category.HasKey(c => c.Id);
             category.Property(c => c.Name).HasMaxLength(BudgetRules.NameMaxLength).IsRequired();
             category.Property(c => c.Type).HasConversion<string>().HasMaxLength(16);
             category.Property(c => c.Description).HasMaxLength(BudgetRules.DescriptionMaxLength);
+            category.Property(c => c.Color).HasMaxLength(7).IsRequired();
             category.HasOne<AppUser>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
             category.HasQueryFilter(c => CurrentUserIsAdmin || c.UserId == CurrentUserId);
         });

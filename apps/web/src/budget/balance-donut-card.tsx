@@ -3,7 +3,7 @@ import { Cell, Label, Pie, PieChart } from "recharts"
 
 import type { components } from "@/api/schema"
 import { formatAmount } from "@/budget/budget-utils"
-import { categoryColor } from "@/budget/category-color"
+import { useCategoryColor } from "@/budget/category-color"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   ChartContainer,
@@ -52,6 +52,7 @@ function hatchId(id: string) {
 
 export function BalanceDonutCard({ categories, balance, names }: BalanceDonutCardProps) {
   const { i18n, t } = useTranslation()
+  const categoryColor = useCategoryColor()
   const format = (value: number) => formatAmount(value, i18n.language)
   const compact = new Intl.NumberFormat(i18n.language, {
     notation: "compact",

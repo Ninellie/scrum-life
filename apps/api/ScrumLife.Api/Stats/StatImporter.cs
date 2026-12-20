@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Budget;
+using ScrumLife.Api.Common;
 using ScrumLife.Api.Data;
 
 namespace ScrumLife.Api.Stats;
@@ -155,9 +156,9 @@ public class StatImporter
                     }
                     else
                     {
-                        var color = StatRules.IsValidColor(colorText)
+                        var color = CategoryColors.IsValid(colorText)
                             ? colorText
-                            : StatRules.NextPaletteColor(paletteOffset++);
+                            : CategoryColors.Next(paletteOffset++);
                         var multiplier = decimal.TryParse(
                             multiplierText,
                             NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,

@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { ColorSwatches } from "@/components/color-swatches"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -34,7 +35,7 @@ export type PickerItem = {
   marker?: string
 }
 
-export type PickerFields = { name: string; description: string; type?: string }
+export type PickerFields = { name: string; description: string; type?: string; color?: string }
 
 export type PickerEditorProps = {
   item: PickerItem
@@ -54,6 +55,8 @@ type EntityPickerProps = {
   size?: "default" | "xs"
   invalid?: boolean
   colorOf?: (id: string) => string
+  /** Accessible label of the color swatches; when set, the built-in edit form lets the user pick a color. */
+  colorLabel?: string
   /** Replaces the built-in edit form (name, description, type). */
   renderEditor?: (props: PickerEditorProps) => ReactNode
   onChange: (id: string | null) => void
@@ -95,21 +98,24 @@ function TypeToggle({ types, value, disabled, onChange }: TypeToggleProps) {
 type EditRowProps = {
   item: PickerItem
   types?: PickerType[]
+  color?: string
+  colorLabel?: string
   isPending: boolean
   onSave: (fields: PickerFields) => void
   onCancel: () => void
 }
 
-function EditRow({ item, types, isPending, onSave, onCancel }: EditRowProps) {
+function EditRow({ item, types, color, colorLabel, isPending, onSave, onCancel }: EditRowProps) {
   const { t } = useTranslation()
   const [name, setName] = useState(item.name)
   const [description, setDescription] = useState(item.description ?? "")
   const [type, setType] = useState(item.type)
+  const [selectedColor, setSelectedColor] = useState(color)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     event.stopPropagation()
-    onSave({ name, description, type })
+    onSave({ name, description, type, color: selectedColor })
   }
 
   return (
@@ -133,6 +139,14 @@ function EditRow({ item, types, isPending, onSave, onCancel }: EditRowProps) {
       />
       {types ? (
         <TypeToggle types={types} value={type} disabled={isPending} onChange={setType} />
+      ) : null}
+      {colorLabel && selectedColor ? (
+        <ColorSwatches
+          value={selectedColor}
+          label={colorLabel}
+          disabled={isPending}
+          onChange={setSelectedColor}
+        />
       ) : null}
       <div className="flex justify-end gap-1">
         <Button type="submit" size="icon-sm" aria-label={t("common.save")} disabled={isPending}>
@@ -163,6 +177,7 @@ export function EntityPicker({
   size = "default",
   invalid,
   colorOf,
+  colorLabel,
   renderEditor,
   onChange,
   onCreate,
@@ -314,6 +329,8 @@ export function EntityPicker({
                       key={item.id}
                       item={item}
                       types={types}
+                      color={colorLabel ? colorOf?.(item.id) : undefined}
+                      colorLabel={colorLabel}
                       isPending={isPending}
                       onSave={(fields) => handleUpdate(item.id, fields)}
                       onCancel={() => setEditingId(null)}
