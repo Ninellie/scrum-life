@@ -58,10 +58,11 @@ public class BudgetSummaryController : ApiControllerBase
     }
 
     /// <summary>
-    /// Returns income, expense, balance, per-category totals and per-day net totals (income minus expense)
-    /// of the current user for the filtered transactions. Without filters it covers all time.
-    /// Days without transactions are omitted. OpeningBalance is the net total (income minus expense) of the
-    /// transactions that match the category, place and type filters and are dated before 'from'.
+    /// Returns income, expense, balance, per-category totals, per-place totals and per-day totals
+    /// (net, income, expense) of the current user for the filtered transactions. Without filters it
+    /// covers all time. Days without transactions are omitted. OpeningBalance is the net total
+    /// (income minus expense) of the transactions that match the category, place and type filters
+    /// and are dated before 'from'.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<BudgetSummaryDto>(StatusCodes.Status200OK)]
@@ -78,6 +79,11 @@ public class BudgetSummaryController : ApiControllerBase
             .Select(g => new CategoryTotalDto(g.Key.CategoryId, g.Key.Type, g.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
+        var places = await transactions
+            .GroupBy(t => new { t.PlaceId, t.Category.Type })
+            .Select(g => new PlaceTotalDto(g.Key.PlaceId, g.Key.Type, g.Sum(t => t.Amount)))
+            .ToListAsync(cancellationToken);
+
         var daily = await transactions
             .GroupBy(t => new { t.Date, t.Category.Type })
             .Select(g => new { g.Key.Date, g.Key.Type, Total = g.Sum(t => t.Amount) })
@@ -85,9 +91,12 @@ public class BudgetSummaryController : ApiControllerBase
 
         var days = daily
             .GroupBy(row => row.Date)
-            .Select(group => new DayTotalDto(
-                group.Key,
-                group.Sum(row => row.Type == CategoryType.Income ? row.Total : -row.Total)))
+            .Select(group =>
+            {
+                var income = group.Where(row => row.Type == CategoryType.Income).Sum(row => row.Total);
+                var expense = group.Where(row => row.Type == CategoryType.Expense).Sum(row => row.Total);
+                return new DayTotalDto(group.Key, income - expense, income, expense);
+            })
             .OrderBy(day => day.Date)
             .ToList();
 
@@ -105,6 +114,6 @@ public class BudgetSummaryController : ApiControllerBase
             openingBalance = before.Sum(row => row.Type == CategoryType.Income ? row.Total : -row.Total);
         }
 
-        return Ok(new BudgetSummaryDto(income, expense, income - expense, totals, days, openingBalance));
+        return Ok(new BudgetSummaryDto(income, expense, income - expense, totals, places, days, openingBalance));
     }
 }

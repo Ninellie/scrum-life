@@ -447,6 +447,52 @@ namespace ScrumLife.Api.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("ScrumLife.Api.Presets.PagePreset", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Page")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("page");
+
+                    b.Property<string>("ChartsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("charts");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FiltersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("filters");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("UserId", "Page")
+                        .HasName("pk_page_presets");
+
+                    b.ToTable("page_presets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_page_presets_page", "page in ('stats', 'wallet')");
+                        });
+                });
+
             modelBuilder.Entity("ScrumLife.Api.Settings.UserSettings", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -755,6 +801,16 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasConstraintName("fk_transactions_users_user_id");
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Presets.PagePreset", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_page_presets_users_user_id");
                 });
 
             modelBuilder.Entity("ScrumLife.Api.Settings.UserSettings", b =>

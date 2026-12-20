@@ -16,13 +16,16 @@ public record TransactionDto(
 
 public record CategoryTotalDto(Guid CategoryId, CategoryType Type, decimal Total);
 
-public record DayTotalDto(DateOnly Date, decimal Total);
+public record PlaceTotalDto(Guid? PlaceId, CategoryType Type, decimal Total);
+
+public record DayTotalDto(DateOnly Date, decimal Total, decimal Income, decimal Expense);
 
 public record BudgetSummaryDto(
     decimal Income,
     decimal Expense,
     decimal Balance,
     IReadOnlyList<CategoryTotalDto> Categories,
+    IReadOnlyList<PlaceTotalDto> Places,
     IReadOnlyList<DayTotalDto> Days,
     decimal OpeningBalance);
 

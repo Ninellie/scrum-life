@@ -1,14 +1,24 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { BalanceDonutCard } from "@/budget/balance-donut-card"
-import { DayLineCard } from "@/budget/day-line-card"
+import { useCurrentUser } from "@/auth/use-auth"
+import { useCategoryColor } from "@/budget/category-color"
 import { FilterBar } from "@/budget/filter-bar"
-import { fillDays, runningBalance, type TransactionFilters } from "@/budget/filters"
+import { parseWalletFilters, type TransactionFilters } from "@/budget/filters"
 import { TransactionsTable } from "@/budget/transactions-table"
 import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/budget/use-budget"
-import { loadWalletFilters, saveWalletFilters } from "@/budget/wallet-filters-storage"
-import { useCurrentUser } from "@/auth/use-auth"
+import { AddChartDialog } from "@/charts/add-chart-dialog"
+import { catalogSize } from "@/charts/catalog"
+import type { WalletChartContext } from "@/charts/catalog-wallet"
+import { ChartView } from "@/charts/chart-view"
+import { ChartsPanel } from "@/charts/charts-panel"
+import type { ChartPresetItem, XScale } from "@/charts/types"
+import {
+  normalizeCharts,
+  useFlushPagePreset,
+  usePagePreset,
+  useSavePagePreset,
+} from "@/charts/use-page-preset"
 import { useSprint } from "@/sprints/use-sprints"
 
 const NO_ITEMS: never[] = []
@@ -18,14 +28,16 @@ export function WalletPage() {
   const current = useSprint("current")
   const categories = useCategories()
   const places = usePlaces()
+  const categoryColor = useCategoryColor()
   const user = useCurrentUser()
   const userId = user.data?.id
-  const [custom, setCustom] = useState<TransactionFilters | null>(() => loadWalletFilters(userId))
+  const presetQuery = usePagePreset(userId, "wallet")
+  const savePreset = useSavePagePreset(userId, "wallet")
+  useFlushPagePreset(userId, "wallet")
+  const [addOpen, setAddOpen] = useState(false)
 
-  function updateFilters(next: TransactionFilters) {
-    setCustom(next)
-    saveWalletFilters(userId, next)
-  }
+  const charts = normalizeCharts(presetQuery.data?.charts)
+  const storedFilters = parseWalletFilters(presetQuery.data?.filters)
 
   const defaults = useMemo<TransactionFilters>(
     () => ({
@@ -37,6 +49,7 @@ export function WalletPage() {
     [current.data]
   )
   const filters = useMemo(() => {
+    const custom = storedFilters
     if (!custom) {
       return defaults
     }
@@ -50,43 +63,84 @@ export function WalletPage() {
         : custom.categoryIds,
       placeIds: places.data ? custom.placeIds.filter((id) => placeIds.has(id)) : custom.placeIds,
     }
-  }, [custom, defaults, categories.data, places.data])
-  const ready = custom !== null || !current.isPending
+  }, [storedFilters, defaults, categories.data, places.data])
+  const filtersReady =
+    Boolean(userId) && !presetQuery.isPending && (storedFilters !== null || !current.isPending)
+  const chartsReady = filtersReady && charts.length > 0
 
-  const transactions = useTransactions(filters, ready)
-  const summary = useBudgetSummary(filters, ready)
+  const transactions = useTransactions(filters, filtersReady)
+  const summary = useBudgetSummary(filters, chartsReady)
 
-  const points = useMemo(
-    () => fillDays(summary.data?.days ?? [], filters.period),
-    [summary.data, filters.period]
-  )
-  const balancePoints = useMemo(
-    () => runningBalance(points, summary.data?.openingBalance ?? 0),
-    [points, summary.data]
-  )
-  const names = useMemo(
+  const categoryNames = useMemo(
     () => new Map((categories.data ?? []).map((category) => [category.id!, category.name!])),
     [categories.data]
   )
+  const placeNames = useMemo(
+    () => new Map((places.data ?? []).map((place) => [place.id!, place.name!])),
+    [places.data]
+  )
+  const context = useMemo<WalletChartContext>(
+    () => ({
+      summary: summary.data,
+      period: filters.period,
+      categoryNames,
+      placeNames,
+      categoryColor,
+      noPlaceLabel: t("budget.picker.noPlace"),
+    }),
+    [summary.data, filters.period, categoryNames, placeNames, categoryColor, t]
+  )
+
+  function persist(nextCharts: ChartPresetItem[], nextFilters: TransactionFilters) {
+    savePreset({ charts: nextCharts, filters: nextFilters })
+  }
+
+  function updateCharts(next: ChartPresetItem[]) {
+    persist(next, storedFilters ?? filters)
+  }
 
   return (
     <div className="flex min-h-full flex-col gap-4">
       <h1 className="sr-only">{t("nav.wallet")}</h1>
-      <DayLineCard title={t("budget.chart.balanceByDay")} points={balancePoints} />
-      <DayLineCard title={t("budget.chart.netByDay")} points={points} />
-      <BalanceDonutCard
-        categories={summary.data?.categories ?? NO_ITEMS}
-        balance={summary.data?.balance ?? 0}
-        names={names}
+      <ChartsPanel
+        page="wallet"
+        charts={charts}
+        renderChart={(chart, size) => (
+          <ChartView page="wallet" chart={chart} size={size} context={context} />
+        )}
+        onReorder={updateCharts}
+        onToggleExpanded={(id) =>
+          updateCharts(
+            charts.map((chart) =>
+              chart.id === id ? { ...chart, expanded: !chart.expanded } : chart
+            )
+          )
+        }
+        onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
+        onChangeScale={(id, scale: XScale) =>
+          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
+        }
       />
-      <FilterBar filters={filters} onChange={updateFilters} />
+      <FilterBar
+        filters={filters}
+        onChange={(next) => persist(charts, next)}
+        onAddChart={() => setAddOpen(true)}
+        addChartDisabled={charts.length >= catalogSize("wallet")}
+      />
       <TransactionsTable
         rows={transactions.data ?? NO_ITEMS}
-        isPending={!ready || transactions.isPending}
+        isPending={!filtersReady || transactions.isPending}
         isError={transactions.isError}
         hasMore={transactions.hasNextPage}
         isFetchingMore={transactions.isFetchingNextPage}
         onLoadMore={() => void transactions.fetchNextPage()}
+      />
+      <AddChartDialog
+        page="wallet"
+        charts={charts}
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onAdd={updateCharts}
       />
     </div>
   )

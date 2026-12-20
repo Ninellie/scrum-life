@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { DownloadIcon, EllipsisIcon, Trash2Icon } from "lucide-react"
+import { DownloadIcon, EllipsisIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
@@ -28,9 +28,18 @@ type StatFilterBarProps = {
   /** Local date (yyyy-MM-dd) that defines the current sprint. */
   today: string
   onChange: (filters: StatFilters) => void
+  onAddChart: () => void
+  addChartDisabled?: boolean
 }
 
-export function StatFilterBar({ filters, resolved, today, onChange }: StatFilterBarProps) {
+export function StatFilterBar({
+  filters,
+  resolved,
+  today,
+  onChange,
+  onAddChart,
+  addChartDisabled,
+}: StatFilterBarProps) {
   const { t } = useTranslation()
   const categories = useStatCategories()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -84,6 +93,10 @@ export function StatFilterBar({ filters, resolved, today, onChange }: StatFilter
         }
       />
       <div className="ml-auto flex items-center gap-2">
+        <Button variant="outline" size="sm" disabled={addChartDisabled} onClick={onAddChart}>
+          <PlusIcon />
+          {t("charts.addChart")}
+        </Button>
         <CreateStatDialog />
         <StatsCsvImportDialog />
         <DropdownMenu>

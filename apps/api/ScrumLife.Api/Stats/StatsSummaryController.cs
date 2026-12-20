@@ -43,7 +43,7 @@ public class StatsSummaryController : ApiControllerBase
             })
             .ToListAsync(cancellationToken);
 
-        var days = new Dictionary<DateOnly, (decimal Useful, decimal Real)>();
+        var days = new Dictionary<DateOnly, (decimal Useful, decimal Real, int Minutes)>();
         var categories = new Dictionary<Guid, (int Minutes, decimal Points)>();
         var uncategorized = (Minutes: 0, Points: 0m);
         var totalMinutes = 0;
@@ -54,8 +54,11 @@ public class StatsSummaryController : ApiControllerBase
             foreach (var segment in segments)
             {
                 var points = StatRules.PointsFor(segment.Minutes, row.Multiplier);
-                var (useful, real) = days.GetValueOrDefault(segment.Date);
-                days[segment.Date] = (useful + (row.Multiplier > 0 ? points : 0), real + points);
+                var (useful, real, dayMinutes) = days.GetValueOrDefault(segment.Date);
+                days[segment.Date] = (
+                    useful + (row.Multiplier > 0 ? points : 0),
+                    real + points,
+                    dayMinutes + segment.Minutes);
 
                 if (row.CategoryId is { } categoryId)
                 {
@@ -72,7 +75,8 @@ public class StatsSummaryController : ApiControllerBase
         }
 
         var dayDtos = days
-            .Select(entry => new StatDaySummaryDto(entry.Key, entry.Value.Useful, entry.Value.Real))
+            .Select(entry => new StatDaySummaryDto(
+                entry.Key, entry.Value.Useful, entry.Value.Real, entry.Value.Minutes))
             .OrderBy(day => day.Date)
             .ToList();
         var categoryDtos = categories

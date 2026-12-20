@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Budget;
 using ScrumLife.Api.Common;
+using ScrumLife.Api.Presets;
 using ScrumLife.Api.Settings;
 using ScrumLife.Api.Sprints;
 using ScrumLife.Api.Stats;
@@ -37,6 +38,8 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
     public DbSet<StatCategory> StatCategories => Set<StatCategory>();
 
     public DbSet<Stat> Stats => Set<Stat>();
+
+    public DbSet<PagePreset> PagePresets => Set<PagePreset>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -177,6 +180,18 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
             settings.HasKey(s => s.UserId);
             settings.HasOne<AppUser>().WithOne().HasForeignKey<UserSettings>(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
             settings.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
+        });
+
+        builder.Entity<PagePreset>(preset =>
+        {
+            preset.ToTable("page_presets", table =>
+                table.HasCheckConstraint("ck_page_presets_page", "page in ('stats', 'wallet')"));
+            preset.HasKey(p => new { p.UserId, p.Page });
+            preset.Property(p => p.Page).HasMaxLength(16);
+            preset.Property(p => p.ChartsJson).HasColumnName("charts").HasColumnType("jsonb");
+            preset.Property(p => p.FiltersJson).HasColumnName("filters").HasColumnType("jsonb");
+            preset.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            preset.HasQueryFilter(p => CurrentUserIsAdmin || p.UserId == CurrentUserId);
         });
     }
 

@@ -14,7 +14,7 @@ public record StatDto(
     int DurationMinutes,
     decimal Points);
 
-public record StatDaySummaryDto(DateOnly Date, decimal UsefulPoints, decimal RealPoints);
+public record StatDaySummaryDto(DateOnly Date, decimal UsefulPoints, decimal RealPoints, int Minutes);
 
 public record StatCategorySummaryDto(Guid? CategoryId, int Minutes, decimal Points);
 

@@ -3,6 +3,7 @@ import {
   ArrowLeftRightIcon,
   DownloadIcon,
   EllipsisIcon,
+  PlusIcon,
   Trash2Icon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -31,9 +32,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 type FilterBarProps = {
   filters: TransactionFilters
   onChange: (filters: TransactionFilters) => void
+  onAddChart: () => void
+  addChartDisabled?: boolean
 }
 
-export function FilterBar({ filters, onChange }: FilterBarProps) {
+export function FilterBar({ filters, onChange, onAddChart, addChartDisabled }: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
   const places = usePlaces()
@@ -105,6 +108,15 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
         onChange={(placeIds) => onChange({ ...filters, placeIds })}
       />
       <div className="ml-auto flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={addChartDisabled}
+          onClick={onAddChart}
+        >
+          <PlusIcon />
+          {t("charts.addChart")}
+        </Button>
         <CreateTransactionDialog />
         <CsvImportDialog />
         <DropdownMenu>

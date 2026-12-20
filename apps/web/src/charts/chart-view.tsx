@@ -1,0 +1,88 @@
+import { useTranslation } from "react-i18next"
+
+import { formatAmount } from "@/budget/budget-utils"
+import {
+  buildStatsSeries,
+  buildStatsSlices,
+  type StatsChartContext,
+} from "@/charts/catalog-stats"
+import {
+  buildWalletSeries,
+  buildWalletSlices,
+  type WalletChartContext,
+} from "@/charts/catalog-wallet"
+import { DaySeriesCard } from "@/charts/day-series-card"
+import { DonutCard } from "@/charts/donut-card"
+import type { ChartPresetItem } from "@/charts/types"
+import { useStatFormat } from "@/stats/stat-format"
+
+type ChartViewProps = {
+  chart: ChartPresetItem
+  size: "preview" | "full"
+} & (
+  | { page: "stats"; context: StatsChartContext }
+  | { page: "wallet"; context: WalletChartContext }
+)
+
+export function ChartView(props: ChartViewProps) {
+  const { i18n, t } = useTranslation()
+  const statFormat = useStatFormat()
+  const { chart, size } = props
+  const scale = chart.xScale ?? "day"
+
+  if (chart.type === "donut") {
+    if (props.page === "stats") {
+      const { slices, signedTotal } = buildStatsSlices(chart.metric, props.context)
+      const minutes = chart.metric === "categoryMinutes"
+      return (
+        <DonutCard
+          slices={slices}
+          size={size}
+          centerValue={minutes ? statFormat.duration(signedTotal) : statFormat.points(signedTotal)}
+          centerLabel={minutes ? t("stats.chart.totalDuration") : t("stats.points")}
+          centerNegative={signedTotal < 0}
+          formatValue={minutes ? statFormat.duration : statFormat.points}
+        />
+      )
+    }
+
+    const { slices, signedTotal } = buildWalletSlices(chart.metric, props.context)
+    const format = (value: number) => formatAmount(value, i18n.language)
+    const balanceMetric = chart.metric === "categoryBalance" || chart.metric === "placeBalance"
+    return (
+      <DonutCard
+        slices={slices}
+        size={size}
+        centerValue={format(signedTotal)}
+        centerLabel={balanceMetric ? t("budget.chart.balance") : t("budget.summary.expense")}
+        centerNegative={signedTotal < 0}
+        formatValue={format}
+      />
+    )
+  }
+
+  if (props.page === "stats") {
+    const points = buildStatsSeries(chart.metric, props.context, scale)
+    const format = chart.metric === "minutes" ? statFormat.duration : statFormat.points
+    return (
+      <DaySeriesCard
+        chartType={chart.type}
+        points={points}
+        scale={scale}
+        size={size}
+        format={format}
+      />
+    )
+  }
+
+  const points = buildWalletSeries(chart.metric, props.context, scale)
+  return (
+    <DaySeriesCard
+      chartType={chart.type}
+      points={points}
+      scale={scale}
+      size={size}
+      format={(value) => formatAmount(value, i18n.language)}
+    />
+  )
+}

@@ -229,10 +229,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Returns income, expense, balance, per-category totals and per-day net totals (income minus expense)
-         *     of the current user for the filtered transactions. Without filters it covers all time.
-         *     Days without transactions are omitted. OpeningBalance is the net total (income minus expense) of the
-         *     transactions that match the category, place and type filters and are dated before 'from'.
+         * Returns income, expense, balance, per-category totals, per-place totals and per-day totals
+         *     (net, income, expense) of the current user for the filtered transactions. Without filters it
+         *     covers all time. Days without transactions are omitted. OpeningBalance is the net total
+         *     (income minus expense) of the transactions that match the category, place and type filters
+         *     and are dated before 'from'.
          */
         get: {
             parameters: {
@@ -841,6 +842,123 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/presets/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns the current user's chart preset for the page. An empty preset (no charts,
+         *                 no filters) is returned if nothing was saved yet.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagePresetDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        /**
+         * Replaces the current user's chart preset for the page: the full list of charts
+         *                 (order, scale, collapsed state) and the filters snapshot.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePagePresetRequest"];
+                    "text/json": components["schemas"]["UpdatePagePresetRequest"];
+                    "application/*+json": components["schemas"]["UpdatePagePresetRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagePresetDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3042,6 +3160,7 @@ export interface components {
             /** Format: double */
             balance?: number;
             categories?: components["schemas"]["CategoryTotalDto"][] | null;
+            places?: components["schemas"]["PlaceTotalDto"][] | null;
             days?: components["schemas"]["DayTotalDto"][] | null;
             /** Format: double */
             openingBalance?: number;
@@ -3076,6 +3195,13 @@ export interface components {
         };
         /** @enum {string} */
         CategoryType: "income" | "expense";
+        ChartPresetDto: {
+            id?: string | null;
+            type?: string | null;
+            metric?: string | null;
+            xScale?: string | null;
+            expanded?: boolean;
+        };
         CreateUserRequest: {
             userName?: string | null;
             password?: string | null;
@@ -3087,6 +3213,10 @@ export interface components {
             date?: string;
             /** Format: double */
             total?: number;
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
         };
         DeleteAllStatsRequest: {
             confirmation?: string | null;
@@ -3122,6 +3252,10 @@ export interface components {
             userName?: string | null;
             password?: string | null;
         };
+        PagePresetDto: {
+            charts?: components["schemas"]["ChartPresetDto"][] | null;
+            filters?: unknown;
+        };
         PlaceDto: {
             /** Format: uuid */
             id?: string;
@@ -3138,6 +3272,13 @@ export interface components {
         PlaceRequest: {
             name?: string | null;
             description?: string | null;
+        };
+        PlaceTotalDto: {
+            /** Format: uuid */
+            placeId?: string | null;
+            type?: components["schemas"]["CategoryType"];
+            /** Format: double */
+            total?: number;
         };
         ProblemDetails: {
             type?: string | null;
@@ -3209,6 +3350,8 @@ export interface components {
             usefulPoints?: number;
             /** Format: double */
             realPoints?: number;
+            /** Format: int32 */
+            minutes?: number;
         };
         StatDto: {
             /** Format: uuid */
@@ -3300,6 +3443,10 @@ export interface components {
         TransactionsCountDto: {
             /** Format: int32 */
             count?: number;
+        };
+        UpdatePagePresetRequest: {
+            charts?: components["schemas"]["ChartPresetDto"][] | null;
+            filters?: unknown;
         };
         UpdateSprintRequest: {
             /** Format: date */
