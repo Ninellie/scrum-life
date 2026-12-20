@@ -18,6 +18,7 @@ export function RowError({ messages }: { messages: string[] }) {
           type="button"
           variant="ghost"
           size="icon-xs"
+          tooltip={false}
           className="text-destructive"
           aria-label={t("budget.transactionError")}
         >

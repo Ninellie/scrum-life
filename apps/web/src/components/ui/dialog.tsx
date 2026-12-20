@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
+import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
@@ -53,6 +54,8 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const { t } = useTranslation()
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -71,10 +74,9 @@ function DialogContent({
               variant="ghost"
               className="absolute top-4 right-4 bg-secondary"
               size="icon-sm"
+              aria-label={t("common.close")}
             >
-              <XIcon
-              />
-              <span className="sr-only">Close</span>
+              <XIcon />
             </Button>
           </DialogPrimitive.Close>
         )}

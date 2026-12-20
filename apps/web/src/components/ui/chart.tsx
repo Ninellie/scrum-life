@@ -111,7 +111,11 @@ ${colorConfig
   )
 }
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+// The default Tooltip glides between positions, which makes it fly in from the corner of the
+// chart. Without that transition it stays next to the cursor; the content fades in on its own.
+function ChartTooltip(props: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
+  return <RechartsPrimitive.Tooltip isAnimationActive={false} {...props} />
+}
 
 function ChartTooltipContent({
   active,
@@ -188,7 +192,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "grid min-w-32 items-start gap-1.5 rounded-xl bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10",
+        "grid min-w-32 animate-in items-start gap-1.5 rounded-xl bg-popover fade-in-0 slide-in-from-bottom-1 duration-150 px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10",
         className
       )}
     >

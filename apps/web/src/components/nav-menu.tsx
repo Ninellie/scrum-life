@@ -3,6 +3,7 @@ import { CalendarClockIcon, CalendarRangeIcon, ChartLineIcon, WalletIcon } from 
 import { useTranslation } from "react-i18next"
 import { NavLink } from "react-router"
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 type NavItem = {
@@ -24,20 +25,28 @@ export function NavMenu() {
   return (
     <nav className="fixed inset-y-0 left-0 flex w-14 flex-col items-stretch gap-1 border-r bg-background p-2 pt-[1.125rem] md:w-20 md:pt-4">
       {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          aria-label={t(labelKey)}
-          className={({ isActive }) =>
-            cn(
-              "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
-              isActive && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
-            )
-          }
-        >
-          <Icon className="size-5 md:size-6" />
-          <span className="hidden md:block">{t(labelKey)}</span>
-        </NavLink>
+        <Tooltip key={to}>
+          <TooltipTrigger asChild>
+            <div>
+              <NavLink
+                to={to}
+                aria-label={t(labelKey)}
+                className={({ isActive }) =>
+                  cn(
+                    "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
+                    isActive && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
+                  )
+                }
+              >
+                <Icon className="size-5 md:size-6" />
+                <span className="hidden md:block">{t(labelKey)}</span>
+              </NavLink>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="right" className="md:hidden">
+            {t(labelKey)}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </nav>
   )

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 
 import { RequireAuth, RequireGuest } from "@/auth/auth-routes"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { AuthPage } from "@/pages/auth-page"
 import { EventsPage } from "@/pages/events-page"
 import { SprintPage } from "@/pages/sprint-page"
@@ -10,26 +11,28 @@ import { WalletPage } from "@/pages/wallet-page"
 
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<RequireGuest />}>
-          <Route path="login" element={<AuthPage key="login" mode="login" />} />
-          <Route
-            path="register"
-            element={<AuthPage key="register" mode="register" />}
-          />
-        </Route>
-        <Route element={<RequireAuth />}>
-          <Route index element={<Navigate to="/wallet" replace />} />
-          <Route path="wallet" element={<WalletPage />} />
-          <Route path="stats" element={<StatsPage />} />
-          <Route path="events" element={<EventsPage />} />
-          <Route path="sprints" element={<SprintsPage />} />
-          <Route path="sprints/:id" element={<SprintPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <TooltipProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<RequireGuest />}>
+            <Route path="login" element={<AuthPage key="login" mode="login" />} />
+            <Route
+              path="register"
+              element={<AuthPage key="register" mode="register" />}
+            />
+          </Route>
+          <Route element={<RequireAuth />}>
+            <Route index element={<Navigate to="/wallet" replace />} />
+            <Route path="wallet" element={<WalletPage />} />
+            <Route path="stats" element={<StatsPage />} />
+            <Route path="events" element={<EventsPage />} />
+            <Route path="sprints" element={<SprintsPage />} />
+            <Route path="sprints/:id" element={<SprintPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
   )
 }
 
