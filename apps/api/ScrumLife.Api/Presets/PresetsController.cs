@@ -6,7 +6,7 @@ using ScrumLife.Api.Data;
 
 namespace ScrumLife.Api.Presets;
 
-public record ChartPresetDto(string Id, string Type, string Metric, string? XScale, bool Expanded);
+public record ChartPresetDto(string Id, string Type, string Metric, string? XScale, bool Expanded, string? Split);
 
 public record PagePresetDto(IReadOnlyList<ChartPresetDto> Charts, JsonElement Filters);
 
@@ -162,6 +162,18 @@ public class PresetsController : ApiControllerBase
             else if (chart.XScale is not null)
             {
                 AddError(i, "XScale must be null for a donut chart.");
+            }
+
+            if (chart.Type == ChartTypes.Line)
+            {
+                if (chart.Split is not null && !ChartSplits.All.Contains(chart.Split))
+                {
+                    AddError(i, $"Split must be one of: {string.Join(", ", ChartSplits.All)}.");
+                }
+            }
+            else if (chart.Split is not null)
+            {
+                AddError(i, "Split must be null unless the chart is a line chart.");
             }
 
             if (!PresetCatalog.IsValidMetricForType(page, chart.Type, chart.Metric))

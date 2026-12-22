@@ -235,6 +235,11 @@ export const en = {
       week: "Weeks",
       month: "Months",
     },
+    split: {
+      label: "Split",
+      none: "Don't split",
+      category: "By category",
+    },
     metric: {
       minutes: "Hours per day",
       categoryMinutes: "Hours by category",

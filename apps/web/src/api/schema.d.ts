@@ -2168,9 +2168,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Returns per-day useful/real points and per-category minutes/points for the current user's stats
-         *     that overlap the filtered period. A stat crossing midnight or a period boundary contributes only the
-         *     part of its duration that falls on each day / within the period.
+         * Returns per-day useful/real points, per-category minutes/points, and per-day per-category
+         *     values for the current user's stats that overlap the filtered period. A stat crossing midnight
+         *     or a period boundary contributes only the part of its duration that falls on each day / within
+         *     the period.
          */
         get: {
             parameters: {
@@ -3201,6 +3202,7 @@ export interface components {
             metric?: string | null;
             xScale?: string | null;
             expanded?: boolean;
+            split?: string | null;
         };
         CreateUserRequest: {
             userName?: string | null;
@@ -3314,6 +3316,18 @@ export interface components {
             nextCursor?: string | null;
             hasMore?: boolean;
         };
+        StatCategoryDaySummaryDto: {
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            usefulPoints?: number;
+            /** Format: double */
+            realPoints?: number;
+            /** Format: int32 */
+            minutes?: number;
+        };
         StatCategoryDto: {
             /** Format: uuid */
             id?: string;
@@ -3405,6 +3419,7 @@ export interface components {
         StatsSummaryDto: {
             days?: components["schemas"]["StatDaySummaryDto"][] | null;
             categories?: components["schemas"]["StatCategorySummaryDto"][] | null;
+            categoryDays?: components["schemas"]["StatCategoryDaySummaryDto"][] | null;
             /** Format: int32 */
             totalMinutes?: number;
         };

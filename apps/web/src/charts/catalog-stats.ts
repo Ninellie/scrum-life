@@ -1,6 +1,6 @@
 import { fillDays, type Period } from "@/budget/filters"
 import { aggregateByScale } from "@/charts/aggregate"
-import type { MetricDescriptor, SeriesPoint, SliceDatum, XScale } from "@/charts/types"
+import type { MetricDescriptor, SeriesLine, SeriesPoint, SliceDatum, XScale } from "@/charts/types"
 import { NEUTRAL_COLOR } from "@/lib/category-colors"
 import type { StatCategory, StatsSummary } from "@/stats/use-stats"
 
@@ -49,6 +49,85 @@ export function buildStatsSeries(
           )
 
   return aggregateByScale(points, scale, "sum")
+}
+
+function categoryDayValue(
+  metric: string,
+  row: { usefulPoints?: number; realPoints?: number; minutes?: number }
+) {
+  if (metric === "useful") {
+    return row.usefulPoints ?? 0
+  }
+  if (metric === "real") {
+    return row.realPoints ?? 0
+  }
+  return row.minutes ?? 0
+}
+
+function categoryKey(categoryId: string | null | undefined) {
+  return categoryId ?? "none"
+}
+
+export function buildStatsCategorySeries(
+  metric: string,
+  context: StatsChartContext,
+  scale: XScale
+): SeriesLine[] {
+  const rows = context.summary?.categoryDays ?? []
+  const multipliers = new Map(
+    context.categories.map((category) => [category.id!, category.multiplier ?? 0])
+  )
+  const usefulOnly = metric === "useful"
+  const totals = new Map<string, Map<string, number>>()
+
+  for (const row of rows) {
+    const id = categoryKey(row.categoryId)
+    if (usefulOnly) {
+      const multiplier = row.categoryId ? (multipliers.get(row.categoryId) ?? 0) : 0
+      if (multiplier <= 0) {
+        continue
+      }
+    }
+
+    const byDate = totals.get(id) ?? new Map<string, number>()
+    const date = row.date!
+    byDate.set(date, (byDate.get(date) ?? 0) + categoryDayValue(metric, row))
+    totals.set(id, byDate)
+  }
+
+  const orderedIds = [
+    ...context.categories.map((category) => category.id!).filter((id) => totals.has(id)),
+    ...[...totals.keys()].filter(
+      (id) => id !== "none" && !context.categories.some((category) => category.id === id)
+    ),
+    ...(totals.has("none") ? ["none"] : []),
+  ]
+  const dayAxis = toSeries(
+    (context.summary?.days ?? []).map((day) => ({ date: day.date, total: 0 })),
+    context.period
+  )
+
+  return orderedIds.flatMap((id) => {
+    const byDate = totals.get(id)!
+    const daily = dayAxis.map((point) => ({
+      date: point.date,
+      value: byDate.get(point.date) ?? 0,
+    }))
+    const points = aggregateByScale(daily, scale, "sum")
+    if (points.every((point) => point.value === 0)) {
+      return []
+    }
+
+    const categoryId = id === "none" ? null : id
+    return [
+      {
+        id,
+        name: categoryName(context, categoryId),
+        color: context.colorOf(categoryId) || NEUTRAL_COLOR,
+        points,
+      },
+    ]
+  })
 }
 
 function categoryName(context: StatsChartContext, categoryId: string | null | undefined) {

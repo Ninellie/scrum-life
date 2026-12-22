@@ -20,9 +20,10 @@ public class StatsSummaryController : ApiControllerBase
     }
 
     /// <summary>
-    /// Returns per-day useful/real points and per-category minutes/points for the current user's stats
-    /// that overlap the filtered period. A stat crossing midnight or a period boundary contributes only the
-    /// part of its duration that falls on each day / within the period.
+    /// Returns per-day useful/real points, per-category minutes/points, and per-day per-category
+    /// values for the current user's stats that overlap the filtered period. A stat crossing midnight
+    /// or a period boundary contributes only the part of its duration that falls on each day / within
+    /// the period.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<StatsSummaryDto>(StatusCodes.Status200OK)]
@@ -45,6 +46,7 @@ public class StatsSummaryController : ApiControllerBase
 
         var days = new Dictionary<DateOnly, (decimal Useful, decimal Real, int Minutes)>();
         var categories = new Dictionary<Guid, (int Minutes, decimal Points)>();
+        var categoryDays = new Dictionary<(DateOnly Date, Guid? CategoryId), (decimal Useful, decimal Real, int Minutes)>();
         var uncategorized = (Minutes: 0, Points: 0m);
         var totalMinutes = 0;
 
@@ -54,11 +56,19 @@ public class StatsSummaryController : ApiControllerBase
             foreach (var segment in segments)
             {
                 var points = StatRules.PointsFor(segment.Minutes, row.Multiplier);
+                var usefulPoints = row.Multiplier > 0 ? points : 0;
                 var (useful, real, dayMinutes) = days.GetValueOrDefault(segment.Date);
                 days[segment.Date] = (
-                    useful + (row.Multiplier > 0 ? points : 0),
+                    useful + usefulPoints,
                     real + points,
                     dayMinutes + segment.Minutes);
+
+                var categoryKey = (segment.Date, row.CategoryId);
+                var (catUseful, catReal, catMinutes) = categoryDays.GetValueOrDefault(categoryKey);
+                categoryDays[categoryKey] = (
+                    catUseful + usefulPoints,
+                    catReal + points,
+                    catMinutes + segment.Minutes);
 
                 if (row.CategoryId is { } categoryId)
                 {
@@ -87,6 +97,17 @@ public class StatsSummaryController : ApiControllerBase
             categoryDtos.Add(new StatCategorySummaryDto(null, uncategorized.Minutes, uncategorized.Points));
         }
 
-        return Ok(new StatsSummaryDto(dayDtos, categoryDtos, totalMinutes));
+        var categoryDayDtos = categoryDays
+            .Select(entry => new StatCategoryDaySummaryDto(
+                entry.Key.Date,
+                entry.Key.CategoryId,
+                entry.Value.Useful,
+                entry.Value.Real,
+                entry.Value.Minutes))
+            .OrderBy(day => day.Date)
+            .ThenBy(day => day.CategoryId)
+            .ToList();
+
+        return Ok(new StatsSummaryDto(dayDtos, categoryDtos, categoryDayDtos, totalMinutes));
     }
 }

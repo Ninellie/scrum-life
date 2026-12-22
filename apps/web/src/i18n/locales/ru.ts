@@ -243,6 +243,11 @@ export const ru = {
       week: "Недели",
       month: "Месяцы",
     },
+    split: {
+      label: "Разделение",
+      none: "Не разделять",
+      category: "По категориям",
+    },
     metric: {
       minutes: "Часы за день",
       categoryMinutes: "Часы по категориям",

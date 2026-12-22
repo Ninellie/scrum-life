@@ -8,7 +8,7 @@ import { catalogSize } from "@/charts/catalog"
 import type { StatsChartContext } from "@/charts/catalog-stats"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
-import type { ChartPresetItem, XScale } from "@/charts/types"
+import type { ChartPresetItem, ChartSplit, XScale } from "@/charts/types"
 import {
   normalizeCharts,
   useFlushPagePreset,
@@ -129,6 +129,9 @@ export function StatsMode() {
         onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
         onChangeScale={(id, scale: XScale) =>
           updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
+        }
+        onChangeSplit={(id, split: ChartSplit) =>
+          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, split } : chart)))
         }
       />
       <StatFilterBar

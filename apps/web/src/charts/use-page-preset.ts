@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
 import type { components } from "@/api/schema"
-import type { ChartPresetItem, ChartType, XScale } from "@/charts/types"
+import type { ChartPresetItem, ChartSplit, ChartType, XScale } from "@/charts/types"
 import i18n from "@/i18n"
 
 export type PresetPage = "stats" | "wallet"
@@ -19,6 +19,7 @@ export type PagePresetSnapshot<TFilters = unknown> = {
 const DEBOUNCE_MS = 500
 const CHART_TYPES: readonly ChartType[] = ["line", "bar", "donut"]
 const X_SCALES: readonly XScale[] = ["day", "week", "month"]
+const CHART_SPLITS: readonly ChartSplit[] = ["none", "category"]
 
 export function presetKey(userId: string, page: PresetPage) {
   return ["presets", userId, page] as const
@@ -70,6 +71,12 @@ export function normalizeCharts(raw: PagePresetDto["charts"]): ChartPresetItem[]
         : X_SCALES.includes(chart.xScale as XScale)
           ? (chart.xScale as XScale)
           : "day"
+    const split =
+      type === "line"
+        ? CHART_SPLITS.includes(chart.split as ChartSplit)
+          ? (chart.split as ChartSplit)
+          : "none"
+        : null
 
     return [
       {
@@ -77,6 +84,7 @@ export function normalizeCharts(raw: PagePresetDto["charts"]): ChartPresetItem[]
         type,
         metric: chart.metric,
         xScale,
+        split,
         expanded: chart.expanded ?? true,
       },
     ]

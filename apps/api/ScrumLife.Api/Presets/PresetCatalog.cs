@@ -27,6 +27,14 @@ public static class XScales
     public static readonly IReadOnlyList<string> All = [Day, Week, Month];
 }
 
+public static class ChartSplits
+{
+    public const string None = "none";
+    public const string Category = "category";
+
+    public static readonly IReadOnlyList<string> All = [None, Category];
+}
+
 /// <summary>Fixed per-page catalog of chart metrics: which metrics exist, and whether each is a
 /// time-series metric (used by line/bar charts) or a slice metric (used by donut charts).</summary>
 public static class PresetCatalog

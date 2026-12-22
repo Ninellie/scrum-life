@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next"
 
 import { CollapsibleChartCard } from "@/charts/collapsible-chart-card"
 import { metricTitleKey } from "@/charts/catalog"
-import type { ChartPresetItem, XScale } from "@/charts/types"
+import type { ChartPresetItem, ChartSplit, XScale } from "@/charts/types"
 import type { PresetPage } from "@/charts/use-page-preset"
 
 type InsertAt = { id: string; before: boolean } | { end: true }
@@ -33,6 +33,7 @@ type ChartsPanelProps = {
   onToggleExpanded: (id: string) => void
   onRemove: (id: string) => void
   onChangeScale: (id: string, scale: XScale) => void
+  onChangeSplit?: (id: string, split: ChartSplit) => void
 }
 
 function sameOrder(a: ChartPresetItem[], b: ChartPresetItem[]) {
@@ -172,6 +173,7 @@ export function ChartsPanel({
   onToggleExpanded,
   onRemove,
   onChangeScale,
+  onChangeSplit,
 }: ChartsPanelProps) {
   const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -368,7 +370,9 @@ export function ChartsPanel({
           dragging={drag?.id === chart.id}
           onToggleExpanded={() => onToggleExpanded(chart.id)}
           onRemove={() => onRemove(chart.id)}
+          canSplit={page === "stats" && chart.type === "line" && Boolean(onChangeSplit)}
           onChangeScale={(scale) => onChangeScale(chart.id, scale)}
+          onChangeSplit={(split) => onChangeSplit?.(chart.id, split)}
           onGripPointerDown={(event) => startPointerDrag(chart, event)}
           onGripKeyDown={(event) => onGripKeyDown(chart, event)}
         >

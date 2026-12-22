@@ -51,6 +51,7 @@ export function createChart(type: ChartType, metric: string): ChartPresetItem {
     type,
     metric,
     xScale: type === "donut" ? null : "day",
+    split: type === "line" ? "none" : null,
     expanded: true,
   }
 }

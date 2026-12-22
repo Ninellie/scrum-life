@@ -18,9 +18,17 @@ public record StatDaySummaryDto(DateOnly Date, decimal UsefulPoints, decimal Rea
 
 public record StatCategorySummaryDto(Guid? CategoryId, int Minutes, decimal Points);
 
+public record StatCategoryDaySummaryDto(
+    DateOnly Date,
+    Guid? CategoryId,
+    decimal UsefulPoints,
+    decimal RealPoints,
+    int Minutes);
+
 public record StatsSummaryDto(
     IReadOnlyList<StatDaySummaryDto> Days,
     IReadOnlyList<StatCategorySummaryDto> Categories,
+    IReadOnlyList<StatCategoryDaySummaryDto> CategoryDays,
     int TotalMinutes);
 
 public record StatImportErrorDto(int Row, string Field, string Message);

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { formatAmount } from "@/budget/budget-utils"
 import {
+  buildStatsCategorySeries,
   buildStatsSeries,
   buildStatsSlices,
   type StatsChartContext,
@@ -62,8 +63,23 @@ export function ChartView(props: ChartViewProps) {
   }
 
   if (props.page === "stats") {
-    const points = buildStatsSeries(chart.metric, props.context, scale)
     const format = chart.metric === "minutes" ? statFormat.duration : statFormat.points
+    if (chart.type === "line" && chart.split === "category") {
+      const lines = buildStatsCategorySeries(chart.metric, props.context, scale)
+      const points = lines[0]?.points ?? []
+      return (
+        <DaySeriesCard
+          chartType={chart.type}
+          points={points}
+          lines={lines}
+          scale={scale}
+          size={size}
+          format={format}
+        />
+      )
+    }
+
+    const points = buildStatsSeries(chart.metric, props.context, scale)
     return (
       <DaySeriesCard
         chartType={chart.type}

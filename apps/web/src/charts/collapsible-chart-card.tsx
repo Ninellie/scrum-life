@@ -2,7 +2,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from "react"
 import { EllipsisVerticalIcon, GripVerticalIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import type { ChartPresetItem, XScale } from "@/charts/types"
+import type { ChartPresetItem, ChartSplit, XScale } from "@/charts/types"
 import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
@@ -17,15 +17,18 @@ import {
 import { cn } from "cn"
 
 const SCALES: XScale[] = ["day", "week", "month"]
+const SPLITS: ChartSplit[] = ["none", "category"]
 
 type CollapsibleChartCardProps = {
   chart: ChartPresetItem
   title: string
   canReorder: boolean
   dragging: boolean
+  canSplit: boolean
   onToggleExpanded: () => void
   onRemove: () => void
   onChangeScale: (scale: XScale) => void
+  onChangeSplit: (split: ChartSplit) => void
   onGripPointerDown: (event: PointerEvent<HTMLButtonElement>) => void
   onGripKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void
   children: ReactNode
@@ -33,7 +36,11 @@ type CollapsibleChartCardProps = {
 
 function cardSizeClass(chart: ChartPresetItem) {
   if (chart.expanded) {
-    return chart.type === "donut" ? "h-[30rem] w-full md:h-88" : "h-44 w-full"
+    if (chart.type === "donut") {
+      return "h-[30rem] w-full md:h-88"
+    }
+
+    return chart.type === "line" && chart.split === "category" ? "h-56 w-full" : "h-44 w-full"
   }
 
   return chart.type === "donut"
@@ -46,9 +53,11 @@ export function CollapsibleChartCard({
   title,
   canReorder,
   dragging,
+  canSplit,
   onToggleExpanded,
   onRemove,
   onChangeScale,
+  onChangeSplit,
   onGripPointerDown,
   onGripKeyDown,
   children,
@@ -103,6 +112,22 @@ export function CollapsibleChartCard({
                   {SCALES.map((scale) => (
                     <DropdownMenuRadioItem key={scale} value={scale}>
                       {t(`charts.scale.${scale}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </>
+            ) : null}
+            {canSplit ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t("charts.split.label")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={chart.split ?? "none"}
+                  onValueChange={(value) => onChangeSplit(value as ChartSplit)}
+                >
+                  {SPLITS.map((split) => (
+                    <DropdownMenuRadioItem key={split} value={split}>
+                      {t(`charts.split.${split}`)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
