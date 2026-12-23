@@ -52,6 +52,8 @@ export function createChart(type: ChartType, metric: string): ChartPresetItem {
     metric,
     xScale: type === "donut" ? null : "day",
     split: type === "line" ? "none" : null,
-    expanded: true,
+    size: type === "donut" ? "large" : "medium",
+    curve: type === "line" ? "monotone" : null,
+    showValues: type === "line" ? false : null,
   }
 }

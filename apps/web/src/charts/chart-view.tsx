@@ -30,6 +30,8 @@ export function ChartView(props: ChartViewProps) {
   const statFormat = useStatFormat()
   const { chart, size } = props
   const scale = chart.xScale ?? "day"
+  const curve = chart.curve ?? "monotone"
+  const showValues = chart.showValues === true
 
   if (chart.type === "donut") {
     if (props.page === "stats") {
@@ -74,6 +76,8 @@ export function ChartView(props: ChartViewProps) {
           lines={lines}
           scale={scale}
           size={size}
+          curve={curve}
+          showValues={showValues}
           format={format}
         />
       )
@@ -86,6 +90,8 @@ export function ChartView(props: ChartViewProps) {
         points={points}
         scale={scale}
         size={size}
+        curve={curve}
+        showValues={showValues}
         format={format}
       />
     )
@@ -98,6 +104,8 @@ export function ChartView(props: ChartViewProps) {
       points={points}
       scale={scale}
       size={size}
+      curve={curve}
+      showValues={showValues}
       format={(value) => formatAmount(value, i18n.language)}
     />
   )

@@ -35,6 +35,25 @@ public static class ChartSplits
     public static readonly IReadOnlyList<string> All = [None, Category];
 }
 
+public static class ChartSizes
+{
+    public const string Small = "small";
+    public const string Medium = "medium";
+    public const string Large = "large";
+
+    public static readonly IReadOnlyList<string> All = [Small, Medium, Large];
+}
+
+public static class ChartCurves
+{
+    public const string Monotone = "monotone";
+    public const string Linear = "linear";
+    public const string Natural = "natural";
+    public const string Step = "step";
+
+    public static readonly IReadOnlyList<string> All = [Monotone, Linear, Natural, Step];
+}
+
 /// <summary>Fixed per-page catalog of chart metrics: which metrics exist, and whether each is a
 /// time-series metric (used by line/bar charts) or a slice metric (used by donut charts).</summary>
 public static class PresetCatalog

@@ -1,8 +1,19 @@
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  Line,
+  LineChart,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from "recharts"
 import { useTranslation } from "react-i18next"
 
 import { formatDateDotted } from "@/budget/budget-utils"
-import type { SeriesLine, SeriesPoint, XScale } from "@/charts/types"
+import { ChartLegendList } from "@/charts/chart-legend"
+import type { ChartCurve, SeriesLine, SeriesPoint, XScale } from "@/charts/types"
 import {
   ChartContainer,
   ChartTooltip,
@@ -11,6 +22,8 @@ import {
 } from "@/components/ui/chart"
 
 const CHART_CONFIG: ChartConfig = {}
+const POINT_LABEL_CLASS = "text-xs tabular-nums"
+const POINT_LABEL_FILL = "color-mix(in oklch, var(--muted-foreground) 62%, white)"
 
 function formatTick(date: string, scale: XScale) {
   const dotted = formatDateDotted(date)
@@ -23,6 +36,8 @@ type DaySeriesCardProps = {
   lines?: SeriesLine[]
   scale: XScale
   size: "preview" | "full"
+  curve?: ChartCurve
+  showValues?: boolean
   format: (value: number) => string
 }
 
@@ -46,11 +61,14 @@ export function DaySeriesCard({
   lines,
   scale,
   size,
+  curve = "monotone",
+  showValues = false,
   format,
 }: DaySeriesCardProps) {
   const { i18n, t } = useTranslation()
   const preview = size === "preview"
   const split = Boolean(lines && lines.length > 0)
+  const showPointValues = showValues && !preview
   const data = seriesData(points, split ? lines : undefined)
   const config: ChartConfig = split
     ? Object.fromEntries(lines!.map((line) => [line.id, { label: line.name, color: line.color }]))
@@ -128,7 +146,10 @@ export function DaySeriesCard({
           <Bar dataKey="total" fill="var(--primary)" isAnimationActive={false} />
         </BarChart>
       ) : (
-        <LineChart data={data} margin={{ top: 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}>
+        <LineChart
+          data={data}
+          margin={{ top: showPointValues ? 24 : 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}
+        >
           {axes}
           {tooltip}
           <ReferenceLine y={0} stroke="var(--border)" />
@@ -136,24 +157,46 @@ export function DaySeriesCard({
             lines!.map((line) => (
               <Line
                 key={line.id}
-                type="monotone"
+                type={curve}
                 dataKey={line.id}
                 name={line.name}
                 stroke={line.color}
                 strokeWidth={2}
-                dot={false}
+                dot={showPointValues ? { r: 3, strokeWidth: 0, fill: line.color } : false}
                 isAnimationActive={false}
-              />
+              >
+                {showPointValues ? (
+                  <LabelList
+                    dataKey={line.id}
+                    position="top"
+                    offset={11}
+                    formatter={(value) => format(Number(value))}
+                    fill={POINT_LABEL_FILL}
+                    className={POINT_LABEL_CLASS}
+                  />
+                ) : null}
+              </Line>
             ))
           ) : (
             <Line
-              type="monotone"
+              type={curve}
               dataKey="total"
               stroke="var(--primary)"
               strokeWidth={2}
-              dot={false}
+              dot={showPointValues ? { r: 3, strokeWidth: 0, fill: "var(--primary)" } : false}
               isAnimationActive={false}
-            />
+            >
+              {showPointValues ? (
+                <LabelList
+                  dataKey="total"
+                  position="top"
+                  offset={11}
+                  formatter={(value) => format(Number(value))}
+                  fill={POINT_LABEL_FILL}
+                  className={POINT_LABEL_CLASS}
+                />
+              ) : null}
+            </Line>
           )}
         </LineChart>
       )}
@@ -165,19 +208,9 @@ export function DaySeriesCard({
   }
 
   return (
-    <div className="flex size-full min-h-0 min-w-0 flex-col">
-      <div className="min-h-0 flex-1">{chart}</div>
-      <ul className="grid max-h-16 shrink-0 grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-1 overflow-y-auto px-4 pb-3 text-sm">
-        {lines!.map((line) => (
-          <li key={line.id} className="flex h-6 min-w-0 items-center gap-2">
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: line.color }}
-            />
-            <span className="truncate text-muted-foreground">{line.name}</span>
-          </li>
-        ))}
-      </ul>
+    <div className="flex size-full min-h-0 min-w-0">
+      <div className="min-h-0 min-w-0 flex-1">{chart}</div>
+      <ChartLegendList items={lines!} />
     </div>
   )
 }

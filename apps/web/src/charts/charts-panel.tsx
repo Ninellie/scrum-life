@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next"
 
 import { CollapsibleChartCard } from "@/charts/collapsible-chart-card"
 import { metricTitleKey } from "@/charts/catalog"
-import type { ChartPresetItem, ChartSplit, XScale } from "@/charts/types"
+import type { ChartCurve, ChartPresetItem, ChartSize, ChartSplit, XScale } from "@/charts/types"
 import type { PresetPage } from "@/charts/use-page-preset"
 
 type InsertAt = { id: string; before: boolean } | { end: true }
@@ -30,9 +30,11 @@ type ChartsPanelProps = {
   charts: ChartPresetItem[]
   renderChart: (chart: ChartPresetItem, size: "preview" | "full") => ReactNode
   onReorder: (charts: ChartPresetItem[]) => void
-  onToggleExpanded: (id: string) => void
+  onChangeSize: (id: string, size: ChartSize) => void
   onRemove: (id: string) => void
   onChangeScale: (id: string, scale: XScale) => void
+  onChangeCurve: (id: string, curve: ChartCurve) => void
+  onChangeShowValues: (id: string, showValues: boolean) => void
   onChangeSplit?: (id: string, split: ChartSplit) => void
 }
 
@@ -170,9 +172,11 @@ export function ChartsPanel({
   charts,
   renderChart,
   onReorder,
-  onToggleExpanded,
+  onChangeSize,
   onRemove,
   onChangeScale,
+  onChangeCurve,
+  onChangeShowValues,
   onChangeSplit,
 }: ChartsPanelProps) {
   const { t } = useTranslation()
@@ -368,15 +372,17 @@ export function ChartsPanel({
           title={titleOf(chart)}
           canReorder={charts.length >= 2}
           dragging={drag?.id === chart.id}
-          onToggleExpanded={() => onToggleExpanded(chart.id)}
+          onChangeSize={(size) => onChangeSize(chart.id, size)}
           onRemove={() => onRemove(chart.id)}
           canSplit={page === "stats" && chart.type === "line" && Boolean(onChangeSplit)}
           onChangeScale={(scale) => onChangeScale(chart.id, scale)}
+          onChangeCurve={(curve) => onChangeCurve(chart.id, curve)}
+          onChangeShowValues={(showValues) => onChangeShowValues(chart.id, showValues)}
           onChangeSplit={(split) => onChangeSplit?.(chart.id, split)}
           onGripPointerDown={(event) => startPointerDrag(chart, event)}
           onGripKeyDown={(event) => onGripKeyDown(chart, event)}
         >
-          {renderChart(chart, chart.expanded ? "full" : "preview")}
+          {renderChart(chart, chart.size === "small" ? "preview" : "full")}
         </CollapsibleChartCard>
       ))}
       {line ? (

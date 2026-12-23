@@ -1,6 +1,8 @@
 export type ChartType = "line" | "bar" | "donut"
 export type XScale = "day" | "week" | "month"
 export type ChartSplit = "none" | "category"
+export type ChartSize = "small" | "medium" | "large"
+export type ChartCurve = "monotone" | "linear" | "natural" | "step"
 
 export type ChartPresetItem = {
   id: string
@@ -8,7 +10,9 @@ export type ChartPresetItem = {
   metric: string
   xScale: XScale | null
   split: ChartSplit | null
-  expanded: boolean
+  size: ChartSize
+  curve: ChartCurve | null
+  showValues: boolean | null
 }
 
 export type SeriesPoint = { date: string; value: number }

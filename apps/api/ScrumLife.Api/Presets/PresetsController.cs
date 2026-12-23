@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ScrumLife.Api.Common;
@@ -6,7 +7,17 @@ using ScrumLife.Api.Data;
 
 namespace ScrumLife.Api.Presets;
 
-public record ChartPresetDto(string Id, string Type, string Metric, string? XScale, bool Expanded, string? Split);
+public record ChartPresetDto(
+    string Id,
+    string Type,
+    string Metric,
+    string? XScale,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? Expanded,
+    string? Split,
+    string? Size,
+    string? Curve,
+    bool? ShowValues);
 
 public record PagePresetDto(IReadOnlyList<ChartPresetDto> Charts, JsonElement Filters);
 
@@ -58,7 +69,7 @@ public class PresetsController : ApiControllerBase
     }
 
     /// <summary>Replaces the current user's chart preset for the page: the full list of charts
-    /// (order, scale, collapsed state) and the filters snapshot.</summary>
+    /// (order, scale, size) and the filters snapshot.</summary>
     [HttpPut]
     [ProducesResponseType<PagePresetDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -73,7 +84,7 @@ public class PresetsController : ApiControllerBase
             return ProblemResult(StatusCodes.Status404NotFound, "Unknown preset page.");
         }
 
-        var charts = request.Charts ?? [];
+        var charts = (request.Charts ?? []).Select(NormalizeChart).ToList();
         var validationProblem = Validate(page, charts);
         if (validationProblem is not null)
         {
@@ -176,6 +187,35 @@ public class PresetsController : ApiControllerBase
                 AddError(i, "Split must be null unless the chart is a line chart.");
             }
 
+            if (chart.Type == ChartTypes.Line)
+            {
+                if (chart.Curve is null || !ChartCurves.All.Contains(chart.Curve))
+                {
+                    AddError(i, $"Curve must be one of: {string.Join(", ", ChartCurves.All)}.");
+                }
+            }
+            else if (chart.Curve is not null)
+            {
+                AddError(i, "Curve must be null unless the chart is a line chart.");
+            }
+
+            if (chart.Type == ChartTypes.Line)
+            {
+                if (chart.ShowValues is null)
+                {
+                    AddError(i, "ShowValues is required for a line chart.");
+                }
+            }
+            else if (chart.ShowValues is not null)
+            {
+                AddError(i, "ShowValues must be null unless the chart is a line chart.");
+            }
+
+            if (chart.Size is null || !ChartSizes.All.Contains(chart.Size))
+            {
+                AddError(i, $"Size must be one of: {string.Join(", ", ChartSizes.All)}.");
+            }
+
             if (!PresetCatalog.IsValidMetricForType(page, chart.Type, chart.Metric))
             {
                 AddError(i, $"Metric '{chart.Metric}' is not available for type '{chart.Type}' on this page.");
@@ -204,8 +244,35 @@ public class PresetsController : ApiControllerBase
 
     private static PagePresetDto ToDto(PagePreset preset)
     {
-        var charts = JsonSerializer.Deserialize<IReadOnlyList<ChartPresetDto>>(preset.ChartsJson, JsonOptions) ?? [];
+        var charts = (JsonSerializer.Deserialize<IReadOnlyList<ChartPresetDto>>(preset.ChartsJson, JsonOptions) ?? [])
+            .Select(NormalizeChart)
+            .ToList();
         var filters = JsonDocument.Parse(preset.FiltersJson).RootElement;
         return new PagePresetDto(charts, filters);
+    }
+
+    private static ChartPresetDto NormalizeChart(ChartPresetDto chart)
+    {
+        var size = chart.Size;
+        if (size is null || !ChartSizes.All.Contains(size))
+        {
+            size = chart.Expanded == false
+                ? ChartSizes.Small
+                : chart.Type == ChartTypes.Donut
+                    ? ChartSizes.Large
+                    : ChartSizes.Medium;
+        }
+
+        string? curve = null;
+        bool? showValues = null;
+        if (chart.Type == ChartTypes.Line)
+        {
+            curve = chart.Curve is not null && ChartCurves.All.Contains(chart.Curve)
+                ? chart.Curve
+                : ChartCurves.Monotone;
+            showValues = chart.ShowValues == true;
+        }
+
+        return chart with { Size = size, Curve = curve, ShowValues = showValues, Expanded = null };
     }
 }

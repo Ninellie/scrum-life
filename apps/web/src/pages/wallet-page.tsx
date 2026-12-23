@@ -12,7 +12,7 @@ import { catalogSize } from "@/charts/catalog"
 import type { WalletChartContext } from "@/charts/catalog-wallet"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
-import type { ChartPresetItem, XScale } from "@/charts/types"
+import type { ChartCurve, ChartPresetItem, ChartSize, XScale } from "@/charts/types"
 import {
   normalizeCharts,
   useFlushPagePreset,
@@ -109,16 +109,18 @@ export function WalletPage() {
           <ChartView page="wallet" chart={chart} size={size} context={context} />
         )}
         onReorder={updateCharts}
-        onToggleExpanded={(id) =>
-          updateCharts(
-            charts.map((chart) =>
-              chart.id === id ? { ...chart, expanded: !chart.expanded } : chart
-            )
-          )
+        onChangeSize={(id, size: ChartSize) =>
+          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, size } : chart)))
         }
         onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
         onChangeScale={(id, scale: XScale) =>
           updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
+        }
+        onChangeCurve={(id, curve: ChartCurve) =>
+          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, curve } : chart)))
+        }
+        onChangeShowValues={(id, showValues: boolean) =>
+          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
         }
       />
       <FilterBar

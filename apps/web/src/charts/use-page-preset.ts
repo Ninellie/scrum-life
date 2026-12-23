@@ -5,7 +5,14 @@ import { toast } from "sonner"
 import { unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
 import type { components } from "@/api/schema"
-import type { ChartPresetItem, ChartSplit, ChartType, XScale } from "@/charts/types"
+import type {
+  ChartCurve,
+  ChartPresetItem,
+  ChartSize,
+  ChartSplit,
+  ChartType,
+  XScale,
+} from "@/charts/types"
 import i18n from "@/i18n"
 
 export type PresetPage = "stats" | "wallet"
@@ -20,6 +27,8 @@ const DEBOUNCE_MS = 500
 const CHART_TYPES: readonly ChartType[] = ["line", "bar", "donut"]
 const X_SCALES: readonly XScale[] = ["day", "week", "month"]
 const CHART_SPLITS: readonly ChartSplit[] = ["none", "category"]
+const CHART_SIZES: readonly ChartSize[] = ["small", "medium", "large"]
+const CHART_CURVES: readonly ChartCurve[] = ["monotone", "linear", "natural", "step"]
 
 export function presetKey(userId: string, page: PresetPage) {
   return ["presets", userId, page] as const
@@ -77,6 +86,20 @@ export function normalizeCharts(raw: PagePresetDto["charts"]): ChartPresetItem[]
           ? (chart.split as ChartSplit)
           : "none"
         : null
+    const size = CHART_SIZES.includes(chart.size as ChartSize)
+      ? (chart.size as ChartSize)
+      : chart.expanded === false
+        ? "small"
+        : type === "donut"
+          ? "large"
+          : "medium"
+    const curve =
+      type === "line"
+        ? CHART_CURVES.includes(chart.curve as ChartCurve)
+          ? (chart.curve as ChartCurve)
+          : "monotone"
+        : null
+    const showValues = type === "line" ? chart.showValues === true : null
 
     return [
       {
@@ -85,7 +108,9 @@ export function normalizeCharts(raw: PagePresetDto["charts"]): ChartPresetItem[]
         metric: chart.metric,
         xScale,
         split,
-        expanded: chart.expanded ?? true,
+        size,
+        curve,
+        showValues,
       },
     ]
   })

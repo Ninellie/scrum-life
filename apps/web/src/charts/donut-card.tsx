@@ -2,6 +2,7 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { Cell, Label, Pie, PieChart } from "recharts"
 
+import { ChartLegendList } from "@/charts/chart-legend"
 import type { SliceDatum } from "@/charts/types"
 import {
   ChartContainer,
@@ -9,7 +10,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { NEUTRAL_COLOR } from "@/lib/category-colors"
 
 const CHART_CONFIG: ChartConfig = {}
 const EMPTY_SLICES = [{ id: "empty", weight: 1 }]
@@ -17,11 +17,6 @@ const MAX_SEGMENTS = 11
 const MAX_LABELS = 7
 const MIN_LABEL_SHARE = 0.03
 const OTHER_COLOR = "var(--muted-foreground)"
-
-const HATCH_STYLE = {
-  backgroundImage:
-    "repeating-linear-gradient(45deg, transparent 0 1.5px, color-mix(in oklab, var(--card) 55%, transparent) 1.5px 3px)",
-}
 
 type PreparedSlice = SliceDatum & { weight: number }
 
@@ -153,8 +148,8 @@ export function DonutCard({
   }
 
   return (
-    <div className="flex size-full min-h-0 min-w-0 flex-col">
-      <div className="min-h-0 flex-1">
+    <div className="flex size-full min-h-0 min-w-0">
+      <div className="min-h-0 min-w-0 flex-1">
         <ChartContainer config={CHART_CONFIG} className="aspect-auto size-full">
           <PieChart>
             <defs>
@@ -269,22 +264,7 @@ export function DonutCard({
           </PieChart>
         </ChartContainer>
       </div>
-      {preview ? null : (
-        <ul className="grid max-h-20 shrink-0 grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-4 gap-y-1 overflow-y-auto px-4 pb-3 text-sm md:max-h-[4.5rem]">
-          {prepared.map((slice) => (
-            <li key={slice.id} className="flex h-6 min-w-0 items-center gap-2">
-              <span
-                className="size-2.5 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: slice.color || NEUTRAL_COLOR,
-                  ...(slice.hatched ? HATCH_STYLE : null),
-                }}
-              />
-              <span className="truncate text-muted-foreground">{slice.name}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {preview ? null : <ChartLegendList items={prepared} />}
     </div>
   )
 }

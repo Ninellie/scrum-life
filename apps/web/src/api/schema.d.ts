@@ -3201,8 +3201,11 @@ export interface components {
             type?: string | null;
             metric?: string | null;
             xScale?: string | null;
-            expanded?: boolean;
+            expanded?: boolean | null;
             split?: string | null;
+            size?: string | null;
+            curve?: string | null;
+            showValues?: boolean | null;
         };
         CreateUserRequest: {
             userName?: string | null;
