@@ -204,6 +204,12 @@ export const en = {
       draftHint: "Type a name to create the event",
       undo: "Undo",
       panelEmpty: "Select an event or drag across the grid to create one",
+      shortcuts: "Keyboard shortcuts",
+      shortcutDay: "Previous or next day",
+      shortcutWeek: "Previous or next week from Monday",
+      shortcutDuplicate: "Duplicate event",
+      shortcutDelete: "Delete event",
+      shortcutDeselect: "Clear selection",
     },
   },
   header: {

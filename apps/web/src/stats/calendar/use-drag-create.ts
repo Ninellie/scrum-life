@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { HOUR_PX } from "@/stats/calendar/event-block"
-import { formatMinutes, joinLocal, MINUTES_PER_DAY, STEP_MINUTES } from "@/stats/stat-time"
+import {
+  dateToDays,
+  fromAbsoluteMinutes,
+  MAX_DURATION_MINUTES,
+  MINUTES_PER_DAY,
+  STEP_MINUTES,
+} from "@/stats/stat-time"
 
 export type DragPreview = { startAt: string; durationMinutes: number }
 
@@ -24,13 +30,40 @@ function minuteAt(clientY: number, top: number) {
   return Math.floor(minutes / STEP_MINUTES) * STEP_MINUTES
 }
 
-function intervalOf(date: string, anchor: number, raw: number): DragPreview {
-  const current = clamp(raw, 0, LAST_SLOT)
-  const start = Math.min(anchor, current)
-  const end = Math.max(anchor, current) + STEP_MINUTES
+function dayUnder(x: number, y: number) {
+  const node = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-day]")
+  if (!node?.dataset.day) {
+    return null
+  }
+
+  return { date: node.dataset.day, top: node.getBoundingClientRect().top }
+}
+
+function slotOf(date: string, minute: number) {
+  return dateToDays(date) * MINUTES_PER_DAY + clamp(minute, 0, LAST_SLOT)
+}
+
+function intervalOf(
+  originDate: string,
+  anchor: number,
+  currentDate: string,
+  currentMinute: number
+): DragPreview {
+  const origin = slotOf(originDate, anchor)
+  const current = slotOf(currentDate, currentMinute)
+  let start = Math.min(origin, current)
+  let end = Math.max(origin, current) + STEP_MINUTES
+
+  if (end - start > MAX_DURATION_MINUTES) {
+    if (current >= origin) {
+      end = start + MAX_DURATION_MINUTES
+    } else {
+      start = end - MAX_DURATION_MINUTES
+    }
+  }
 
   return {
-    startAt: joinLocal(date, formatMinutes(start)),
+    startAt: fromAbsoluteMinutes(start),
     durationMinutes: end - start,
   }
 }
@@ -46,7 +79,8 @@ type DragCreateCallbacks = {
 
 /**
  * Picks a time interval by pressing on an empty spot of a day column (`data-day`), dragging and
- * releasing. A plain click creates nothing. The callbacks must be stable.
+ * releasing. A plain click creates nothing. The drag can cross into neighbouring days.
+ * The callbacks must be stable.
  */
 export function useDragCreate({ onChange, onCommit, onCancel }: DragCreateCallbacks) {
   const drag = useRef<DragState | null>(null)
@@ -72,6 +106,16 @@ export function useDragCreate({ onChange, onCommit, onCancel }: DragCreateCallba
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [isDragging, abort])
+
+  const previewAt = useCallback((state: DragState, clientX: number, clientY: number) => {
+    const day = dayUnder(clientX, clientY) ?? { date: state.date, top: state.top }
+    const raw = minuteAt(clientY, day.top)
+    return {
+      day,
+      raw,
+      preview: intervalOf(state.date, state.anchor, day.date, raw),
+    }
+  }, [])
 
   const handlePointerDown = useCallback((event: PointerEvent<HTMLElement>) => {
     const date = event.currentTarget.dataset.day
@@ -100,13 +144,12 @@ export function useDragCreate({ onChange, onCommit, onCancel }: DragCreateCallba
         return
       }
 
-      const raw = minuteAt(event.clientY, state.top)
-      state.moved = state.moved || raw !== state.anchor
+      const { day, raw, preview } = previewAt(state, event.clientX, event.clientY)
+      state.moved = state.moved || raw !== state.anchor || day.date !== state.date
       if (!state.moved) {
         return
       }
 
-      const preview = intervalOf(state.date, state.anchor, raw)
       if (
         preview.startAt !== state.last?.startAt ||
         preview.durationMinutes !== state.last.durationMinutes
@@ -115,7 +158,7 @@ export function useDragCreate({ onChange, onCommit, onCancel }: DragCreateCallba
         onChange(preview)
       }
     },
-    [onChange]
+    [onChange, previewAt]
   )
 
   const handlePointerUp = useCallback(
@@ -125,18 +168,18 @@ export function useDragCreate({ onChange, onCommit, onCancel }: DragCreateCallba
         return
       }
 
-      const raw = minuteAt(event.clientY, state.top)
+      const { day, raw, preview } = previewAt(state, event.clientX, event.clientY)
       drag.current = null
       setIsDragging(false)
 
       // A plain click only drops the pending interval.
-      if (state.moved || raw !== state.anchor) {
-        onCommit(intervalOf(state.date, state.anchor, raw))
+      if (state.moved || raw !== state.anchor || day.date !== state.date) {
+        onCommit(preview)
       } else {
         onCancel()
       }
     },
-    [onCommit, onCancel]
+    [onCommit, onCancel, previewAt]
   )
 
   return {

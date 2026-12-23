@@ -9,7 +9,7 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { ColorSwatches } from "@/components/color-swatches"
+import { ColorPicker } from "@/components/color-picker"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -141,7 +141,7 @@ function EditRow({ item, types, color, colorLabel, isPending, onSave, onCancel }
         <TypeToggle types={types} value={type} disabled={isPending} onChange={setType} />
       ) : null}
       {colorLabel && selectedColor ? (
-        <ColorSwatches
+        <ColorPicker
           value={selectedColor}
           label={colorLabel}
           disabled={isPending}
@@ -194,6 +194,7 @@ export function EntityPicker({
   const [error, setError] = useState<string | null>(null)
 
   const selected = items.find((item) => item.id === value)
+  const editingItem = items.find((item) => item.id === editingId)
   const trimmed = search.trim()
   const canCreate =
     trimmed.length > 0 && !items.some((item) => item.name.toLowerCase() === trimmed.toLowerCase())
@@ -298,45 +299,45 @@ export function EntityPicker({
           />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="start">
-        <Command>
-          <CommandInput
-            value={search}
-            placeholder={t("budget.picker.search")}
-            onValueChange={setSearch}
-          />
-          <CommandList>
-            <CommandGroup>
-              {clearLabel && !search ? (
-                <CommandItem value="__clear__" onSelect={() => select(null)}>
-                  <span className="text-muted-foreground">{clearLabel}</span>
-                </CommandItem>
-              ) : null}
+      <PopoverContent className="w-80 overflow-visible p-0" align="start">
+        {editingItem ? (
+          <div className="p-1">
+            {renderEditor ? (
+              renderEditor({
+                item: editingItem,
+                isPending,
+                run,
+                close: () => setEditingId(null),
+              })
+            ) : (
+              <EditRow
+                item={editingItem}
+                types={types}
+                color={colorLabel ? colorOf?.(editingItem.id) : undefined}
+                colorLabel={colorLabel}
+                isPending={isPending}
+                onSave={(fields) => handleUpdate(editingItem.id, fields)}
+                onCancel={() => setEditingId(null)}
+              />
+            )}
+            {error ? <p className="px-3 pt-2 pb-2 text-sm text-destructive">{error}</p> : null}
+          </div>
+        ) : (
+          <Command>
+            <CommandInput
+              value={search}
+              placeholder={t("budget.picker.search")}
+              onValueChange={setSearch}
+            />
+            <CommandList>
+              <CommandGroup>
+                {clearLabel && !search ? (
+                  <CommandItem value="__clear__" onSelect={() => select(null)}>
+                    <span className="text-muted-foreground">{clearLabel}</span>
+                  </CommandItem>
+                ) : null}
 
-              {items.map((item) =>
-                editingId === item.id ? (
-                  renderEditor ? (
-                    <div key={item.id}>
-                      {renderEditor({
-                        item,
-                        isPending,
-                        run,
-                        close: () => setEditingId(null),
-                      })}
-                    </div>
-                  ) : (
-                    <EditRow
-                      key={item.id}
-                      item={item}
-                      types={types}
-                      color={colorLabel ? colorOf?.(item.id) : undefined}
-                      colorLabel={colorLabel}
-                      isPending={isPending}
-                      onSave={(fields) => handleUpdate(item.id, fields)}
-                      onCancel={() => setEditingId(null)}
-                    />
-                  )
-                ) : (
+                {items.map((item) => (
                   <CommandItem
                     key={item.id}
                     value={`${item.name} ${item.id}`}
@@ -432,53 +433,53 @@ export function EntityPicker({
                       </div>
                     )}
                   </CommandItem>
-                )
-              )}
+                ))}
 
-              {canCreate && types ? (
-                <div className="flex flex-col gap-2 rounded-lg px-3 py-2">
-                  <span className="flex items-center gap-2 text-sm font-medium">
+                {canCreate && types ? (
+                  <div className="flex flex-col gap-2 rounded-lg px-3 py-2">
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      {isPending ? <Spinner /> : <PlusIcon />}
+                      <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>
+                    </span>
+                    <div className="flex gap-1">
+                      {types.map((type) => (
+                        <Button
+                          key={type.value}
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={isPending}
+                          onClick={() => handleCreate(type.value)}
+                        >
+                          {type.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {canCreate && !types ? (
+                  <CommandItem
+                    forceMount
+                    value={`__create__ ${trimmed}`}
+                    disabled={isPending}
+                    onSelect={() => handleCreate()}
+                  >
                     {isPending ? <Spinner /> : <PlusIcon />}
                     <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>
-                  </span>
-                  <div className="flex gap-1">
-                    {types.map((type) => (
-                      <Button
-                        key={type.value}
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        disabled={isPending}
-                        onClick={() => handleCreate(type.value)}
-                      >
-                        {type.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
+                  </CommandItem>
+                ) : null}
+              </CommandGroup>
 
-              {canCreate && !types ? (
-                <CommandItem
-                  forceMount
-                  value={`__create__ ${trimmed}`}
-                  disabled={isPending}
-                  onSelect={() => handleCreate()}
-                >
-                  {isPending ? <Spinner /> : <PlusIcon />}
-                  <span className="truncate">{t("budget.picker.create", { name: trimmed })}</span>
-                </CommandItem>
+              {items.length === 0 && !canCreate ? (
+                <p className="px-3 py-4 text-center text-sm text-muted-foreground">
+                  {t("budget.picker.empty")}
+                </p>
               ) : null}
-            </CommandGroup>
-
-            {items.length === 0 && !canCreate ? (
-              <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                {t("budget.picker.empty")}
-              </p>
-            ) : null}
-          </CommandList>
-        </Command>
-        {error ? <p className="px-3 pb-3 text-sm text-destructive">{error}</p> : null}
+            </CommandList>
+            {error ? <p className="px-3 pb-3 text-sm text-destructive">{error}</p> : null}
+          </Command>
+        )}
       </PopoverContent>
     </Popover>
   )

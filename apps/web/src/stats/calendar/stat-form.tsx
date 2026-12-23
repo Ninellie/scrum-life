@@ -62,6 +62,7 @@ export function StatForm({
   const format = useStatFormat()
   const categories = useStatCategories()
   const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null)
+  const [liveNameDraft, setLiveNameDraft] = useState<string | null>(null)
 
   const category = categories.data?.find((item) => item.id === values.categoryId)
   const multiplier = category?.multiplier ?? 0
@@ -81,6 +82,21 @@ export function StatForm({
     setDescriptionDraft(null)
   }
 
+  function commitLiveName() {
+    if (liveNameDraft === null) {
+      onNameBlur?.()
+      return
+    }
+
+    const name = liveNameDraft.trim() ? liveNameDraft.trim() : null
+    if (name !== (values.name ?? null)) {
+      onChange({ name })
+    }
+
+    setLiveNameDraft(null)
+    onNameBlur?.()
+  }
+
   return (
     <div className="flex flex-col gap-4 p-4">
       {liveName ? (
@@ -91,9 +107,13 @@ export function StatForm({
           placeholder={t("stats.calendar.untitled")}
           aria-label={t("stats.name")}
           className={NAME_CLASS}
-          value={values.name ?? ""}
-          onChange={(event) => onChange({ name: event.target.value })}
-          onBlur={onNameBlur}
+          value={liveNameDraft ?? values.name ?? ""}
+          onChange={(event) => {
+            const next = event.target.value
+            setLiveNameDraft(next)
+            onChange({ name: next || null })
+          }}
+          onBlur={commitLiveName}
           onKeyDown={onNameKeyDown}
         />
       ) : (

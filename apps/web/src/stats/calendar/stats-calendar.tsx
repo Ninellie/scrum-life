@@ -34,6 +34,10 @@ const NARROW_WIDTH_PX = 1100
 const DATA_DEBOUNCE_MS = 120
 const PREFETCH_DAYS = 7
 const EDITABLE_TARGET = "input, textarea, select, [contenteditable='true'], [role='dialog']"
+const KEEP_SELECTION =
+  "[data-event-id], [data-slot='popover-content'], [data-slot='dialog-content'], [data-slot='dialog-overlay'], [role='dialog']"
+const OVERLAY_TARGET =
+  "[data-slot='popover-content'], [data-slot='dialog-content'], [role='dialog']"
 
 // Where the calendar was scrolled to when the page was left.
 let rememberedFirstDay: string | null = null
@@ -111,6 +115,7 @@ export function StatsCalendar() {
   const { ref: containerRef, width } = useContainerWidth()
   const narrow = width > 0 && width < NARROW_WIDTH_PX
   const gridRef = useRef<CalendarGridHandle>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const [initialDate] = useState(() => rememberedFirstDay ?? weekStartOf(todayLocal()))
   const [visible, setVisible] = useState<VisibleDays>(() => ({
     first: initialDate,
@@ -254,6 +259,18 @@ export function StatsCalendar() {
     [createStat, t]
   )
 
+  const duplicate = useCallback(
+    async (stat: Stat) => {
+      try {
+        const created = await createStat(toInput(stat))
+        setSelectedId(created.id!)
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("common.error"))
+      }
+    },
+    [createStat, t]
+  )
+
   const deleteWithUndo = useCallback(
     async (stat: Stat) => {
       try {
@@ -272,26 +289,90 @@ export function StatsCalendar() {
     [deleteStat, restore, t]
   )
 
-  useEffect(() => {
-    if (!selected) {
-      return
-    }
+  const goTo = useCallback((date: string) => gridRef.current?.scrollToDate(date), [])
 
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const target = event.target
+      const inOverlay = target instanceof Element && target.closest(OVERLAY_TARGET)
+      const editable = target instanceof Element && target.closest(EDITABLE_TARGET)
+
+      if (event.key === "Escape") {
+        if (!selectedId || inOverlay) {
+          return
+        }
+
+        event.preventDefault()
+        setSelectedId(null)
+        return
+      }
+
+      if (editable || inOverlay) {
+        return
+      }
+
       if (
-        event.key === "Delete" &&
-        selected &&
-        !(target instanceof Element && target.closest(EDITABLE_TARGET))
+        (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+        !event.altKey &&
+        !event.metaKey
       ) {
         event.preventDefault()
+        const direction = event.key === "ArrowLeft" ? -1 : 1
+        goTo(
+          event.ctrlKey
+            ? shiftDate(weekStartOf(visible.first), direction * 7)
+            : shiftDate(visible.first, direction)
+        )
+        return
+      }
+
+      if (!selected) {
+        return
+      }
+
+      if (event.key === "Delete") {
+        event.preventDefault()
         void deleteWithUndo(selected)
+        return
+      }
+
+      if (
+        event.code === "KeyD" &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.repeat
+      ) {
+        event.preventDefault()
+        void duplicate(selected)
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [selected, deleteWithUndo])
+  }, [selected, selectedId, deleteWithUndo, duplicate, goTo, visible.first])
+
+  useEffect(() => {
+    if (!selectedId) {
+      return
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target
+      if (!(target instanceof Element)) {
+        return
+      }
+
+      if (panelRef.current?.contains(target) || target.closest(KEEP_SELECTION)) {
+        return
+      }
+
+      setSelectedId(null)
+    }
+
+    window.addEventListener("pointerdown", handlePointerDown)
+    return () => window.removeEventListener("pointerdown", handlePointerDown)
+  }, [selectedId])
 
   const handleSelect = useCallback(
     (id: string) => {
@@ -302,8 +383,23 @@ export function StatsCalendar() {
   )
 
   const handleFocusHandled = useCallback(() => setFocusId(null), [])
+  const handleMove = useCallback(
+    (stat: Stat, startAt: string) => {
+      if (startAt !== stat.startAt) {
+        editStat(queryClient, stat, { startAt })
+      }
+    },
+    [queryClient]
+  )
+  const handleResize = useCallback(
+    (stat: Stat, startAt: string, durationMinutes: number) => {
+      if (startAt !== stat.startAt || durationMinutes !== stat.durationMinutes) {
+        editStat(queryClient, stat, { startAt, durationMinutes })
+      }
+    },
+    [queryClient]
+  )
 
-  const goTo = useCallback((date: string) => gridRef.current?.scrollToDate(date), [])
   const panelOpen = selectedId !== null || draft !== null
 
   return (
@@ -340,10 +436,13 @@ export function StatsCalendar() {
           onDraftChange={handleDraftPreview}
           onDraftCommit={handleDraftCommit}
           onDraftCancel={handleDraftCancel}
+          onMove={handleMove}
+          onResize={handleResize}
           onVisibleChange={handleVisibleChange}
         />
       </div>
       <aside
+        ref={panelRef}
         className={cn(
           "w-80 shrink-0 overflow-y-auto border-l bg-card",
           narrow && "absolute inset-y-0 right-0 z-40 shadow-xl",

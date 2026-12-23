@@ -6,6 +6,7 @@ import { collectMessages } from "@/budget/error-messages"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { CalendarShortcuts } from "@/stats/calendar/calendar-shortcuts"
 import { StatForm } from "@/stats/calendar/stat-form"
 import { useStatEditor } from "@/stats/stat-editor"
 import type { Stat } from "@/stats/use-stats"
@@ -36,6 +37,7 @@ function StatPanelBody({ stat, focusRequested, onFocusHandled, onDelete }: StatP
 
   return (
     <StatForm
+      liveName
       nameRef={nameRef}
       values={{
         name: view.name ?? null,
@@ -88,14 +90,8 @@ type StatPanelProps = {
 }
 
 export function StatPanel({ stat, focusId, onFocusHandled, onDelete }: StatPanelProps) {
-  const { t } = useTranslation()
-
   if (!stat) {
-    return (
-      <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        {t("stats.calendar.panelEmpty")}
-      </div>
-    )
+    return <CalendarShortcuts />
   }
 
   return (

@@ -3,7 +3,7 @@ import { CheckIcon, XIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { EntityPicker, type PickerEditorProps } from "@/budget/entity-picker"
-import { ColorSwatches } from "@/components/color-swatches"
+import { ColorPicker } from "@/components/color-picker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -129,7 +129,7 @@ function CategoryEditor({ category, isPending, run, close }: CategoryEditorProps
         disabled={pendingMultiplier !== null}
         onChange={(event) => setName(event.target.value)}
       />
-      <ColorSwatches
+      <ColorPicker
         value={color}
         label={t("stats.category.color")}
         disabled={pendingMultiplier !== null}

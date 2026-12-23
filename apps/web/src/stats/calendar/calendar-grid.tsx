@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent,
   type PointerEventHandler,
   type Ref,
 } from "react"
@@ -14,13 +15,17 @@ import { useTranslation } from "react-i18next"
 
 import { todayLocal } from "@/budget/budget-utils"
 import { CALENDAR_DAYS, dateOfIndex, indexOfDate } from "@/stats/calendar/day-index"
-import { EventBlock, HOUR_PX, MINUTE_PX } from "@/stats/calendar/event-block"
+import { DragGhost } from "@/stats/calendar/drag-ghost"
+import { EventBlock, EventOutline, HOUR_PX, MINUTE_PX } from "@/stats/calendar/event-block"
 import { layoutDays, type PlacedSegment } from "@/stats/calendar/layout-events"
 import { useDragCreate, type DragPreview } from "@/stats/calendar/use-drag-create"
+import { useDragMove } from "@/stats/calendar/use-drag-move"
+import { useDragResize, type ResizePreview } from "@/stats/calendar/use-drag-resize"
 import { cn } from "@/lib/utils"
 import { eventLabel, useStatFormat } from "@/stats/stat-format"
 import {
   datePart,
+  endOf,
   MINUTES_PER_DAY,
   minutesOfDay,
   splitByMidnight,
@@ -76,10 +81,18 @@ type DayColumnProps = {
   nowMinute: number | null
   previewSegment: DaySegment | null
   previewLabel: string
+  outlineSegments: PlacedSegment[]
   selectedId: string | null
   categoryNames: Map<string, string>
   fallbackLabel: string
   colorOf: (id: string | null | undefined) => string
+  draggingId: string | null
+  onEventPointerDown: (event: PointerEvent<HTMLButtonElement>, stat: Stat) => void
+  onResizePointerDown: (
+    event: PointerEvent<HTMLElement>,
+    stat: Stat,
+    edge: "start" | "end"
+  ) => void
   onSelect: (id: string) => void
   onPointerDown: PointerEventHandler<HTMLElement>
   onPointerMove: PointerEventHandler<HTMLElement>
@@ -95,10 +108,14 @@ const DayColumn = memo(function DayColumn({
   nowMinute,
   previewSegment,
   previewLabel,
+  outlineSegments,
   selectedId,
   categoryNames,
   fallbackLabel,
   colorOf,
+  draggingId,
+  onEventPointerDown,
+  onResizePointerDown,
   onSelect,
   onPointerDown,
   onPointerMove,
@@ -121,23 +138,35 @@ const DayColumn = memo(function DayColumn({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
-      {segments.map((segment) => (
-        <EventBlock
-          key={`${segment.stat.id}-${segment.date}`}
+      {segments.map((segment) =>
+        segment.stat.id === draggingId ? null : (
+          <EventBlock
+            key={`${segment.stat.id}-${segment.date}`}
+            segment={segment}
+            label={eventLabel(
+              segment.stat,
+              segment.stat.categoryId ? categoryNames.get(segment.stat.categoryId) : undefined,
+              fallbackLabel
+            )}
+            color={colorOf(segment.stat.categoryId)}
+            selected={segment.stat.id === selectedId}
+            dragging={false}
+            onPointerDown={onEventPointerDown}
+            onResizePointerDown={onResizePointerDown}
+            onSelect={onSelect}
+          />
+        )
+      )}
+      {outlineSegments.map((segment) => (
+        <EventOutline
+          key={`outline-${segment.stat.id}-${segment.date}`}
           segment={segment}
-          label={eventLabel(
-            segment.stat,
-            segment.stat.categoryId ? categoryNames.get(segment.stat.categoryId) : undefined,
-            fallbackLabel
-          )}
           color={colorOf(segment.stat.categoryId)}
-          selected={segment.stat.id === selectedId}
-          onSelect={onSelect}
         />
       ))}
       {previewSegment ? (
         <div
-          className="pointer-events-none absolute inset-x-px overflow-hidden rounded-md border border-dashed border-primary bg-primary/15"
+          className="pointer-events-none absolute right-3 left-0 overflow-hidden rounded-md border border-dashed border-primary bg-primary/15"
           style={{
             top: previewSegment.startMinute * MINUTE_PX,
             height: (previewSegment.endMinute - previewSegment.startMinute) * MINUTE_PX,
@@ -176,6 +205,8 @@ type CalendarGridProps = {
   onDraftChange: (preview: DragPreview) => void
   onDraftCommit: (preview: DragPreview) => void
   onDraftCancel: () => void
+  onMove: (stat: Stat, startAt: string) => void
+  onResize: (stat: Stat, startAt: string, durationMinutes: number) => void
   onVisibleChange: (visible: VisibleDays) => void
 }
 
@@ -195,6 +226,8 @@ export function CalendarGrid({
   onDraftChange,
   onDraftCommit,
   onDraftCancel,
+  onMove,
+  onResize,
   onVisibleChange,
 }: CalendarGridProps) {
   const { i18n, t } = useTranslation()
@@ -210,6 +243,8 @@ export function CalendarGrid({
   })
   const now = useNowLocal()
   const today = datePart(now)
+  const [move, setMove] = useState<{ id: string; startAt: string } | null>(null)
+  const [resize, setResize] = useState<ResizePreview | null>(null)
   const dragHandlers = useDragCreate({
     onChange: onDraftChange,
     onCommit: onDraftCommit,
@@ -300,14 +335,59 @@ export function CalendarGrid({
       })),
     [firstRendered, lastRendered]
   )
-  const layout = useMemo(
-    () =>
-      layoutDays(
-        stats,
-        days.map((day) => day.date)
-      ),
-    [stats, days]
+  const handleMovePreview = useCallback((id: string, startAt: string | null) => {
+    setMove(startAt ? { id, startAt } : null)
+  }, [])
+  const moveDrag = useDragMove({
+    onPreview: handleMovePreview,
+    onCommit: onMove,
+    onSelect,
+  })
+  const handleResizePreview = useCallback((preview: ResizePreview | null) => {
+    setResize(preview)
+  }, [])
+  const resizeDrag = useDragResize({
+    onPreview: handleResizePreview,
+    onCommit: onResize,
+    onSelect,
+  })
+  const handleSelect = useCallback(
+    (id: string) => {
+      if (resizeDrag.consumeClick()) {
+        return
+      }
+
+      moveDrag.onClick(id)
+    },
+    [moveDrag, resizeDrag]
   )
+  const dayDates = useMemo(() => days.map((day) => day.date), [days])
+  const previewStats = useMemo(() => {
+    if (move) {
+      return stats.map((stat) => (stat.id === move.id ? { ...stat, startAt: move.startAt } : stat))
+    }
+
+    if (resize) {
+      return stats.map((stat) =>
+        stat.id === resize.id
+          ? { ...stat, startAt: resize.startAt, durationMinutes: resize.durationMinutes }
+          : stat
+      )
+    }
+
+    return stats
+  }, [move, resize, stats])
+  const layout = useMemo(
+    () => layoutDays(resize ? previewStats : stats, dayDates),
+    [dayDates, previewStats, resize, stats]
+  )
+  const previewLayout = useMemo(
+    () => (moveDrag.draggingId ? layoutDays(previewStats, dayDates) : null),
+    [dayDates, moveDrag.draggingId, previewStats]
+  )
+  const draggingStat = move
+    ? previewStats.find((stat) => stat.id === move.id)
+    : stats.find((stat) => stat.id === moveDrag.draggingId)
   const previewByDay = useMemo(
     () =>
       new Map(
@@ -389,17 +469,36 @@ export function CalendarGrid({
                   nowMinute={date === today ? nowMinute : null}
                   previewSegment={previewByDay.get(date) ?? null}
                   previewLabel={previewLabel}
+                  outlineSegments={
+                    previewLayout?.get(date)?.filter((segment) => segment.stat.id === moveDrag.draggingId) ??
+                    []
+                  }
                   selectedId={selectedId}
                   categoryNames={categoryNames}
                   fallbackLabel={fallbackLabel}
                   colorOf={colorOf}
-                  onSelect={onSelect}
+                  draggingId={moveDrag.draggingId}
+                  onEventPointerDown={moveDrag.onPointerDown}
+                  onResizePointerDown={resizeDrag.onPointerDown}
+                  onSelect={handleSelect}
                   {...dragHandlers}
                 />
               ))
             : null}
         </div>
       </div>
+      {moveDrag.grab && draggingStat ? (
+        <DragGhost
+          grab={moveDrag.grab}
+          label={eventLabel(
+            draggingStat,
+            draggingStat.categoryId ? categoryNames.get(draggingStat.categoryId) : undefined,
+            fallbackLabel
+          )}
+          interval={`${timePart(draggingStat.startAt!)}–${timePart(endOf(draggingStat.startAt!, draggingStat.durationMinutes!))}`}
+          color={colorOf(draggingStat.categoryId)}
+        />
+      ) : null}
     </div>
   )
 }
