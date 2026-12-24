@@ -127,22 +127,6 @@ public class PresetsController : ApiControllerBase
         }
 
         var seenIds = new HashSet<string>();
-        var seenPairs = new HashSet<(string Type, string Metric)>();
-        var catalogSize = PresetCatalog.CatalogSize(page);
-
-        if (charts.Count > catalogSize)
-        {
-            var overflow = new ValidationProblemDetails(new Dictionary<string, string[]>
-            {
-                ["charts"] = [$"A page can hold at most {catalogSize} charts."],
-            })
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Validation failed.",
-                Detail = "One or more charts are invalid.",
-            };
-            return new ObjectResult(overflow) { StatusCode = StatusCodes.Status400BadRequest };
-        }
 
         for (var i = 0; i < charts.Count; i++)
         {
@@ -219,12 +203,6 @@ public class PresetsController : ApiControllerBase
             if (!PresetCatalog.IsValidMetricForType(page, chart.Type, chart.Metric))
             {
                 AddError(i, $"Metric '{chart.Metric}' is not available for type '{chart.Type}' on this page.");
-                continue;
-            }
-
-            if (!seenPairs.Add((chart.Type, chart.Metric)))
-            {
-                AddError(i, $"Duplicate chart of type '{chart.Type}' and metric '{chart.Metric}'.");
             }
         }
 

@@ -3,7 +3,6 @@ import {
   ArrowLeftRightIcon,
   DownloadIcon,
   EllipsisIcon,
-  PlusIcon,
   Trash2Icon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -20,6 +19,8 @@ import { MultiSelectFilter } from "@/budget/multi-select-filter"
 import { PeriodPicker } from "@/budget/period-picker"
 import { SprintFilter } from "@/budget/sprint-filter"
 import { downloadTransactionsCsv, useCategories, usePlaces } from "@/budget/use-budget"
+import { AddChartButtons } from "@/charts/add-chart-dialog"
+import type { ChartPresetItem } from "@/charts/types"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -32,11 +33,11 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 type FilterBarProps = {
   filters: TransactionFilters
   onChange: (filters: TransactionFilters) => void
-  onAddChart: () => void
-  addChartDisabled?: boolean
+  charts: ChartPresetItem[]
+  onAddCharts: (charts: ChartPresetItem[]) => void
 }
 
-export function FilterBar({ filters, onChange, onAddChart, addChartDisabled }: FilterBarProps) {
+export function FilterBar({ filters, onChange, charts, onAddCharts }: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
   const places = usePlaces()
@@ -108,15 +109,7 @@ export function FilterBar({ filters, onChange, onAddChart, addChartDisabled }: F
         onChange={(placeIds) => onChange({ ...filters, placeIds })}
       />
       <div className="ml-auto flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={addChartDisabled}
-          onClick={onAddChart}
-        >
-          <PlusIcon />
-          {t("charts.addChart")}
-        </Button>
+        <AddChartButtons page="wallet" charts={charts} onAdd={onAddCharts} />
         <CreateTransactionDialog />
         <CsvImportDialog />
         <DropdownMenu>

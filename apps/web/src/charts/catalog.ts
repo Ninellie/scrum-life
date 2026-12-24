@@ -25,10 +25,6 @@ export function catalogPairs(page: PresetPage): { type: ChartType; metric: strin
   return pairs
 }
 
-export function catalogSize(page: PresetPage) {
-  return catalogPairs(page).length
-}
-
 export function pairKey(type: ChartType, metric: string) {
   return `${type}:${metric}`
 }

@@ -1,11 +1,13 @@
 import { useState } from "react"
-import { DownloadIcon, EllipsisIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import { DownloadIcon, EllipsisIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { MultiSelectFilter } from "@/budget/multi-select-filter"
 import { PeriodPicker } from "@/budget/period-picker"
 import { SprintFilter } from "@/budget/sprint-filter"
+import { AddChartButtons } from "@/charts/add-chart-dialog"
+import type { ChartPresetItem } from "@/charts/types"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -28,8 +30,8 @@ type StatFilterBarProps = {
   /** Local date (yyyy-MM-dd) that defines the current sprint. */
   today: string
   onChange: (filters: StatFilters) => void
-  onAddChart: () => void
-  addChartDisabled?: boolean
+  charts: ChartPresetItem[]
+  onAddCharts: (charts: ChartPresetItem[]) => void
 }
 
 export function StatFilterBar({
@@ -37,8 +39,8 @@ export function StatFilterBar({
   resolved,
   today,
   onChange,
-  onAddChart,
-  addChartDisabled,
+  charts,
+  onAddCharts,
 }: StatFilterBarProps) {
   const { t } = useTranslation()
   const categories = useStatCategories()
@@ -93,10 +95,7 @@ export function StatFilterBar({
         }
       />
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="outline" size="sm" disabled={addChartDisabled} onClick={onAddChart}>
-          <PlusIcon />
-          {t("charts.addChart")}
-        </Button>
+        <AddChartButtons page="stats" charts={charts} onAdd={onAddCharts} />
         <CreateStatDialog />
         <StatsCsvImportDialog />
         <DropdownMenu>

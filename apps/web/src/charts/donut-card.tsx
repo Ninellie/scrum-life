@@ -1,9 +1,9 @@
-import { useId } from "react"
+import { useId, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Cell, Label, Pie, PieChart } from "recharts"
 
 import { ChartLegendList } from "@/charts/chart-legend"
-import type { SliceDatum } from "@/charts/types"
+import type { ChartSize, SliceDatum } from "@/charts/types"
 import {
   ChartContainer,
   ChartTooltip,
@@ -36,12 +36,126 @@ type LabelLineProps = {
 
 type DonutCardProps = {
   slices: SliceDatum[]
-  size: "preview" | "full"
+  size: ChartSize
   centerValue: string
   centerLabel: string
   centerNegative?: boolean
   formatValue: (value: number) => string
   formatLabel?: (slice: SliceDatum, percent: number) => string
+}
+
+const CENTER_TEXT_MIN_SCALE = 0.45
+const CENTER_TEXT_STEP = 0.05
+
+function centerTextBase(size: ChartSize) {
+  if (size === "medium") {
+    return { value: 16, label: 12 }
+  }
+
+  return { value: 32, label: 14 }
+}
+
+function textWidth(node: HTMLSpanElement, text: string, fontSize: number) {
+  const source = getComputedStyle(node)
+  const probe = document.createElement("span")
+  probe.textContent = text
+  probe.style.position = "absolute"
+  probe.style.left = "-9999px"
+  probe.style.top = "0"
+  probe.style.whiteSpace = "nowrap"
+  probe.style.visibility = "hidden"
+  probe.style.fontFamily = source.fontFamily
+  probe.style.fontWeight = source.fontWeight
+  probe.style.fontSize = `${fontSize}px`
+  probe.style.letterSpacing = source.letterSpacing
+  probe.style.fontVariantNumeric = source.fontVariantNumeric
+  document.body.appendChild(probe)
+  const width = probe.offsetWidth
+  probe.remove()
+  return width
+}
+
+function DonutCenterText({
+  box,
+  cx,
+  cy,
+  size,
+  centerValue,
+  centerLabel,
+  centerNegative,
+}: {
+  box: number
+  cx: number
+  cy: number
+  size: ChartSize
+  centerValue: string
+  centerLabel: string
+  centerNegative?: boolean
+}) {
+  const valueRef = useRef<HTMLSpanElement>(null)
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const [scale, setScale] = useState(1)
+  const base = centerTextBase(size)
+
+  useLayoutEffect(() => {
+    const valueNode = valueRef.current
+    const labelNode = labelRef.current
+    if (!valueNode || !labelNode) {
+      return
+    }
+
+    let next = 1
+    const apply = (value: number) => {
+      valueNode.style.fontSize = `${base.value * value}px`
+      labelNode.style.fontSize = `${base.label * value}px`
+    }
+
+    const clipped = (value: number) => {
+      if (box <= 0) {
+        return false
+      }
+
+      const valueTooWide = centerValue
+        .split("\n")
+        .some((line) => textWidth(valueNode, line, base.value * value) > box + 1)
+      return (
+        valueTooWide || textWidth(labelNode, centerLabel, base.label * value) > box + 1
+      )
+    }
+
+    apply(next)
+    while (next > CENTER_TEXT_MIN_SCALE && clipped(next)) {
+      next = Math.round((next - CENTER_TEXT_STEP) * 100) / 100
+      apply(next)
+    }
+
+    setScale(next)
+  }, [base.label, base.value, box, centerLabel, centerValue])
+
+  return (
+    <foreignObject x={cx - box / 2} y={cy - box / 2} width={box} height={box}>
+      <div className="flex size-full flex-col items-center justify-center overflow-hidden px-0.5 text-center">
+        <span
+          ref={valueRef}
+          className={
+            centerNegative
+              ? "w-full shrink-0 whitespace-pre font-semibold tabular-nums text-destructive"
+              : "w-full shrink-0 whitespace-pre font-semibold tabular-nums text-foreground"
+          }
+          style={{ fontSize: `${base.value * scale}px` }}
+        >
+          {centerValue}
+        </span>
+        <span
+          ref={labelRef}
+          className="w-full shrink-0 whitespace-nowrap text-muted-foreground"
+          style={{ fontSize: `${base.label * scale}px` }}
+        >
+          {centerLabel}
+        </span>
+      </div>
+    </foreignObject>
+  )
 }
 
 function groupSlices(slices: SliceDatum[], otherLabel: string): PreparedSlice[] {
@@ -84,7 +198,10 @@ export function DonutCard({
 }: DonutCardProps) {
   const { i18n, t } = useTranslation()
   const hatchPrefix = useId().replace(/:/g, "")
-  const preview = size === "preview"
+  const preview = size === "small"
+  const radiusScale = size === "large" ? 0.884736 : 1
+  const innerRadius = 66 * radiusScale
+  const outerRadius = 76 * radiusScale
   const percentFormat = new Intl.NumberFormat(i18n.language, {
     style: "percent",
     maximumFractionDigits: 1,
@@ -132,6 +249,11 @@ export function DonutCard({
       return <g />
     }
 
+    const valueText = formatLabel
+      ? formatLabel(slice, percent)
+      : `${formatValue(slice.value)} (${percentFormat.format(percent)})`
+    const [firstLine, secondLine] = valueText.split("\n")
+
     return (
       <text
         x={x}
@@ -140,9 +262,18 @@ export function DonutCard({
         dominantBaseline="central"
         className="fill-muted-foreground text-[10px] tabular-nums"
       >
-        {formatLabel
-          ? formatLabel(slice, percent)
-          : `${formatValue(slice.value)} (${percentFormat.format(percent)})`}
+        {secondLine ? (
+          <>
+            <tspan x={x} dy="-0.45em">
+              {firstLine}
+            </tspan>
+            <tspan x={x} dy="1.1em">
+              {secondLine}
+            </tspan>
+          </>
+        ) : (
+          firstLine
+        )}
       </text>
     )
   }
@@ -185,7 +316,9 @@ export function DonutCard({
                       return (
                         <div className="flex w-full justify-between gap-4">
                           <span>{slice.name}</span>
-                          <span className="font-mono tabular-nums">{formatValue(slice.value)}</span>
+                          <span className="whitespace-pre font-mono tabular-nums">
+                            {formatValue(slice.value)}
+                          </span>
                         </div>
                       )
                     }}
@@ -199,8 +332,8 @@ export function DonutCard({
               nameKey="name"
               startAngle={90}
               endAngle={-270}
-              innerRadius="66%"
-              outerRadius="76%"
+              innerRadius={`${innerRadius}%`}
+              outerRadius={`${outerRadius}%`}
               strokeWidth={2}
               stroke="var(--card)"
               isAnimationActive={false}
@@ -230,32 +363,23 @@ export function DonutCard({
 
                     const cx = viewBox.cx ?? 0
                     const cy = viewBox.cy ?? 0
+                    const chartOuterRadius =
+                      "outerRadius" in viewBox && typeof viewBox.outerRadius === "number"
+                        ? viewBox.outerRadius
+                        : 0
+                    const hole = chartOuterRadius * (innerRadius / 80)
+                    const box = hole * Math.SQRT2 * 0.92
 
                     return (
-                      <text textAnchor="middle">
-                        <tspan
-                          x={cx}
-                          y={cy - 4}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          className={
-                            centerNegative
-                              ? "fill-destructive text-2xl font-semibold tabular-nums md:text-3xl"
-                              : "fill-foreground text-2xl font-semibold tabular-nums md:text-3xl"
-                          }
-                        >
-                          {centerValue}
-                        </tspan>
-                        <tspan
-                          x={cx}
-                          y={cy + 24}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          className="fill-muted-foreground text-xs"
-                        >
-                          {centerLabel}
-                        </tspan>
-                      </text>
+                      <DonutCenterText
+                        box={box}
+                        cx={cx}
+                        cy={cy}
+                        size={size}
+                        centerValue={centerValue}
+                        centerLabel={centerLabel}
+                        centerNegative={centerNegative}
+                      />
                     )
                   }}
                 />

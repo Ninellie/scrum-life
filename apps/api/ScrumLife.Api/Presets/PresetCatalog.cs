@@ -89,17 +89,6 @@ public static class PresetCatalog
         };
     }
 
-    /// <summary>Total number of distinct (type, metric) pairs available on a page.</summary>
-    public static int CatalogSize(string page)
-    {
-        if (!Pages.TryGetValue(page, out var metrics))
-        {
-            return 0;
-        }
-
-        return metrics.Series.Count * 2 + metrics.Slices.Count;
-    }
-
     /// <summary>All (type, metric) pairs for a page, in a stable catalog order.</summary>
     public static IReadOnlyList<(string Type, string Metric)> AllPairs(string page)
     {

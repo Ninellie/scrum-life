@@ -214,9 +214,13 @@ export function StatsCalendar() {
         durationMinutes: source.durationMinutes,
       })
       const latest = draftRef.current ?? source
+      const nameInput = document.querySelector<HTMLInputElement>("[data-stat-name]")
+      const keepNameFocus = document.activeElement === nameInput
       updateDraft(null)
       setSelectedId(created.id!)
-      setFocusId(created.id!)
+      if (keepNameFocus) {
+        setFocusId(created.id!)
+      }
 
       const patch = changesSince(created, latest)
       if (Object.keys(patch).length > 0) {

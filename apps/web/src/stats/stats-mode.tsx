@@ -1,10 +1,8 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useCurrentUser } from "@/auth/use-auth"
 import { todayLocal } from "@/budget/budget-utils"
-import { AddChartDialog } from "@/charts/add-chart-dialog"
-import { catalogSize } from "@/charts/catalog"
 import type { StatsChartContext } from "@/charts/catalog-stats"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
@@ -41,8 +39,6 @@ export function StatsMode() {
   const presetQuery = usePagePreset(userId, "stats")
   const savePreset = useSavePagePreset(userId, "stats")
   useFlushPagePreset(userId, "stats")
-  const [addOpen, setAddOpen] = useState(false)
-
   const charts = normalizeCharts(presetQuery.data?.charts)
   const storedFilters = parseStatFilters(presetQuery.data?.filters)
 
@@ -141,8 +137,8 @@ export function StatsMode() {
         resolved={resolved}
         today={today}
         onChange={(next) => persist(charts, next)}
-        onAddChart={() => setAddOpen(true)}
-        addChartDisabled={charts.length >= catalogSize("stats")}
+        charts={charts}
+        onAddCharts={updateCharts}
       />
       <StatsTable
         rows={stats.data ?? NO_ITEMS}
@@ -151,13 +147,6 @@ export function StatsMode() {
         hasMore={stats.hasNextPage}
         isFetchingMore={stats.isFetchingNextPage}
         onLoadMore={() => void stats.fetchNextPage()}
-      />
-      <AddChartDialog
-        page="stats"
-        charts={charts}
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onAdd={updateCharts}
       />
     </>
   )

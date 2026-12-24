@@ -97,11 +97,19 @@ export function StatForm({
     onNameBlur?.()
   }
 
+  function handleLiveNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onNameKeyDown?.(event)
+    if (event.key === "Enter" && !event.defaultPrevented) {
+      event.currentTarget.blur()
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4 p-4">
       {liveName ? (
         <CellInput
           ref={nameRef}
+          data-stat-name=""
           maxLength={64}
           autoComplete="off"
           placeholder={t("stats.calendar.untitled")}
@@ -114,7 +122,7 @@ export function StatForm({
             onChange({ name: next || null })
           }}
           onBlur={commitLiveName}
-          onKeyDown={onNameKeyDown}
+          onKeyDown={handleLiveNameKeyDown}
         />
       ) : (
         <CommitInput

@@ -51,7 +51,17 @@ type CollapsibleChartCardProps = {
   children: ReactNode
 }
 
-function cardSizeClass(size: ChartSize) {
+function cardSizeClass(size: ChartSize, donut: boolean) {
+  if (donut) {
+    if (size === "small") {
+      return "h-33 min-w-16 basis-[calc((100%-8rem)/9)]"
+    }
+
+    return size === "large"
+      ? "h-96 min-w-56 basis-[calc((100%-2rem)/3)]"
+      : "h-52 min-w-56 basis-[calc((100%-2rem)/3)]"
+  }
+
   if (size === "small") {
     return "h-33 min-w-56 basis-[calc((100%-2rem)/3)]"
   }
@@ -84,7 +94,7 @@ export function CollapsibleChartCard({
       data-chart-id={chart.id}
       className={cn(
         "relative shrink-0 gap-0 py-0",
-        cardSizeClass(chart.size),
+        cardSizeClass(chart.size, chart.type === "donut"),
         dragging && "opacity-40"
       )}
     >

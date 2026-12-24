@@ -40,11 +40,13 @@ export function ChartView(props: ChartViewProps) {
       return (
         <DonutCard
           slices={slices}
-          size={size}
-          centerValue={minutes ? statFormat.duration(signedTotal) : statFormat.points(signedTotal)}
+          size={chart.size}
+          centerValue={
+            minutes ? statFormat.durationLines(signedTotal) : statFormat.points(signedTotal)
+          }
           centerLabel={minutes ? t("stats.chart.totalDuration") : t("stats.points")}
           centerNegative={signedTotal < 0}
-          formatValue={minutes ? statFormat.duration : statFormat.points}
+          formatValue={minutes ? statFormat.durationLines : statFormat.points}
         />
       )
     }
@@ -55,7 +57,7 @@ export function ChartView(props: ChartViewProps) {
     return (
       <DonutCard
         slices={slices}
-        size={size}
+        size={chart.size}
         centerValue={format(signedTotal)}
         centerLabel={balanceMetric ? t("budget.chart.balance") : t("budget.summary.expense")}
         centerNegative={signedTotal < 0}

@@ -176,6 +176,23 @@ export function formatDuration(
   return hours > 0 ? labels.hours(hours) : labels.minutes(rest)
 }
 
+export function formatDurationLines(
+  minutes: number,
+  labels: {
+    hours: (count: number) => string
+    minutes: (count: number) => string
+  }
+) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+
+  if (hours > 0 && rest > 0) {
+    return `${labels.hours(hours)}\n${labels.minutes(rest)}`
+  }
+
+  return hours > 0 ? labels.hours(hours) : labels.minutes(rest)
+}
+
 export type DaySegment = {
   date: string
   startMinute: number

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useCurrentUser } from "@/auth/use-auth"
@@ -7,8 +7,6 @@ import { FilterBar } from "@/budget/filter-bar"
 import { parseWalletFilters, type TransactionFilters } from "@/budget/filters"
 import { TransactionsTable } from "@/budget/transactions-table"
 import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/budget/use-budget"
-import { AddChartDialog } from "@/charts/add-chart-dialog"
-import { catalogSize } from "@/charts/catalog"
 import type { WalletChartContext } from "@/charts/catalog-wallet"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
@@ -34,8 +32,6 @@ export function WalletPage() {
   const presetQuery = usePagePreset(userId, "wallet")
   const savePreset = useSavePagePreset(userId, "wallet")
   useFlushPagePreset(userId, "wallet")
-  const [addOpen, setAddOpen] = useState(false)
-
   const charts = normalizeCharts(presetQuery.data?.charts)
   const storedFilters = parseWalletFilters(presetQuery.data?.filters)
 
@@ -126,8 +122,8 @@ export function WalletPage() {
       <FilterBar
         filters={filters}
         onChange={(next) => persist(charts, next)}
-        onAddChart={() => setAddOpen(true)}
-        addChartDisabled={charts.length >= catalogSize("wallet")}
+        charts={charts}
+        onAddCharts={updateCharts}
       />
       <TransactionsTable
         rows={transactions.data ?? NO_ITEMS}
@@ -136,13 +132,6 @@ export function WalletPage() {
         hasMore={transactions.hasNextPage}
         isFetchingMore={transactions.isFetchingNextPage}
         onLoadMore={() => void transactions.fetchNextPage()}
-      />
-      <AddChartDialog
-        page="wallet"
-        charts={charts}
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onAdd={updateCharts}
       />
     </div>
   )
