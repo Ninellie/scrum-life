@@ -3,56 +3,82 @@ import { ChevronDownIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { Period } from "@/budget/filters"
+import type { ViewPeriod } from "@/charts/view-period"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { SprintStatusBadge } from "@/sprints/sprint-status-badge"
 import { formatSprintRange, getSprintStatus } from "@/sprints/sprint-utils"
-import { useSprint, useSprintList, type Sprint } from "@/sprints/use-sprints"
+import { useSprintList, type Sprint } from "@/sprints/use-sprints"
 import { cn } from "@/lib/utils"
 
 type SprintFilterProps = {
-  period: Period
-  onSelect: (period: Period) => void
-  /** Local date (yyyy-MM-dd) that defines the current sprint; defaults to the UTC date. */
-  currentDate?: string
-  /** Called instead of onSelect when the Current button is pressed. */
-  onSelectCurrent?: () => void
+  period: ViewPeriod
+  resolved: Period
+  /** Local date (yyyy-MM-dd) that defines the current sprint. */
+  currentDate: string
+  noSprint?: boolean
+  onSelect: (period: ViewPeriod) => void
 }
 
-function toPeriod(sprint: Sprint): Period {
-  return { from: sprint.startDate!, to: sprint.endDate! }
+function toDates(sprint: Sprint): ViewPeriod {
+  return { kind: "dates", from: sprint.startDate!, to: sprint.endDate! }
+}
+
+function formatResolvedRange(period: Period, language: string) {
+  if (!period.from && !period.to) {
+    return ""
+  }
+
+  const formatter = new Intl.DateTimeFormat(language, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
+
+  if (period.from && period.to) {
+    return formatter.formatRange(new Date(`${period.from}T00:00:00`), new Date(`${period.to}T00:00:00`))
+  }
+
+  if (period.from) {
+    return formatter.format(new Date(`${period.from}T00:00:00`))
+  }
+
+  return formatter.format(new Date(`${period.to}T00:00:00`))
 }
 
 export function SprintFilter({
   period,
-  onSelect,
+  resolved,
   currentDate,
-  onSelectCurrent,
+  noSprint = false,
+  onSelect,
 }: SprintFilterProps) {
   const { i18n, t } = useTranslation()
   const [open, setOpen] = useState(false)
   const list = useSprintList()
-  const current = useSprint("current", currentDate)
 
   const sprints = list.data?.pages.flatMap((page) => page.items ?? []) ?? []
-  const selectedIndex = sprints.findIndex(
-    (sprint) => sprint.startDate === period.from && sprint.endDate === period.to
+  const selected = sprints.find(
+    (sprint) => sprint.startDate === resolved.from && sprint.endDate === resolved.to
   )
-  const currentIndex = current.data
-    ? sprints.findIndex((sprint) => sprint.id === current.data?.id)
-    : -1
-  const baseIndex = selectedIndex >= 0 ? selectedIndex : currentIndex
 
-  const older = baseIndex >= 0 ? sprints[baseIndex + 1] : undefined
-  const newer = baseIndex > 0 ? sprints[baseIndex - 1] : undefined
-  const canLoadOlder = baseIndex === sprints.length - 1 && Boolean(list.hasNextPage)
-
-  function selectSprint(sprint: Sprint) {
-    onSelect(toPeriod(sprint))
-  }
-
-  const selected = selectedIndex >= 0 ? sprints[selectedIndex] : undefined
+  const modeLabel =
+    period.kind === "currentSprint"
+      ? t("budget.filter.current")
+      : period.kind === "previousSprint"
+        ? t("budget.filter.previous")
+        : period.kind === "nextSprint"
+          ? t("budget.filter.next")
+          : null
+  const datesLabel = noSprint ? "" : formatResolvedRange(resolved, i18n.language)
+  const triggerLabel = modeLabel
+    ? datesLabel
+      ? `${modeLabel} · ${datesLabel}`
+      : modeLabel
+    : selected
+      ? formatSprintRange(selected, i18n.language)
+      : t("budget.filter.sprint")
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -61,41 +87,32 @@ export function SprintFilter({
           type="button"
           variant="outline"
           size="sm"
-          className={cn("font-normal", selected && "border-primary/50 bg-primary/5")}
+          className={cn("font-normal", (modeLabel || selected) && "border-primary/50 bg-primary/5")}
         >
-          {selected ? formatSprintRange(selected, i18n.language) : t("budget.filter.sprint")}
+          {triggerLabel}
           <ChevronDownIcon className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 gap-2 p-2" align="start">
         <div className="grid grid-cols-3 gap-1">
           <Button
-            variant="outline"
+            variant={period.kind === "currentSprint" ? "default" : "outline"}
             size="xs"
-            disabled={!current.data}
-            onClick={() => {
-              if (onSelectCurrent) {
-                onSelectCurrent()
-              } else if (current.data) {
-                selectSprint(current.data)
-              }
-            }}
+            onClick={() => onSelect({ kind: "currentSprint" })}
           >
             {t("budget.filter.current")}
           </Button>
           <Button
-            variant="outline"
+            variant={period.kind === "previousSprint" ? "default" : "outline"}
             size="xs"
-            disabled={!older && !canLoadOlder}
-            onClick={() => (older ? selectSprint(older) : void list.fetchNextPage())}
+            onClick={() => onSelect({ kind: "previousSprint" })}
           >
             {t("budget.filter.previous")}
           </Button>
           <Button
-            variant="outline"
+            variant={period.kind === "nextSprint" ? "default" : "outline"}
             size="xs"
-            disabled={!newer}
-            onClick={() => newer && selectSprint(newer)}
+            onClick={() => onSelect({ kind: "nextSprint" })}
           >
             {t("budget.filter.next")}
           </Button>
@@ -113,7 +130,7 @@ export function SprintFilter({
                     isSelected && "bg-muted font-medium"
                   )}
                   onClick={() => {
-                    selectSprint(sprint)
+                    onSelect(toDates(sprint))
                     setOpen(false)
                   }}
                 >

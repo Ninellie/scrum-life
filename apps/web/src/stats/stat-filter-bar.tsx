@@ -1,13 +1,15 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { DownloadIcon, EllipsisIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
+import type { Period } from "@/budget/filters"
 import { MultiSelectFilter } from "@/budget/multi-select-filter"
 import { PeriodPicker } from "@/budget/period-picker"
 import { SprintFilter } from "@/budget/sprint-filter"
 import { AddChartButtons } from "@/charts/add-chart-dialog"
 import type { ChartPresetItem } from "@/charts/types"
+import type { ViewPeriod } from "@/charts/view-period"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -27,20 +29,28 @@ const UNCATEGORIZED_ID = "__uncategorized__"
 type StatFilterBarProps = {
   filters: StatFilters
   resolved: ResolvedStatFilters
+  resolvedPeriod: Period
   /** Local date (yyyy-MM-dd) that defines the current sprint. */
   today: string
+  noSprint?: boolean
+  exportDisabled?: boolean
   onChange: (filters: StatFilters) => void
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
+  viewSwitcher?: ReactNode
 }
 
 export function StatFilterBar({
   filters,
   resolved,
+  resolvedPeriod,
   today,
+  noSprint = false,
+  exportDisabled = false,
   onChange,
   charts,
   onAddCharts,
+  viewSwitcher,
 }: StatFilterBarProps) {
   const { t } = useTranslation()
   const categories = useStatCategories()
@@ -70,17 +80,23 @@ export function StatFilterBar({
     }
   }
 
+  function changePeriod(period: ViewPeriod) {
+    onChange({ ...filters, period })
+  }
+
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
+      {viewSwitcher}
       <PeriodPicker
-        period={resolved.period}
-        onChange={(period) => onChange({ ...filters, period: { kind: "dates", ...period } })}
+        period={resolvedPeriod}
+        onChange={(period) => changePeriod({ kind: "dates", ...period })}
       />
       <SprintFilter
-        period={resolved.period}
+        period={filters.period}
+        resolved={resolvedPeriod}
         currentDate={today}
-        onSelect={(period) => onChange({ ...filters, period: { kind: "dates", ...period } })}
-        onSelectCurrent={() => onChange({ ...filters, period: { kind: "currentSprint" } })}
+        noSprint={noSprint}
+        onSelect={changePeriod}
       />
       <MultiSelectFilter
         label={t("budget.filter.categories")}
@@ -110,7 +126,10 @@ export function StatFilterBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onSelect={() => void handleExport("filtered")}>
+            <DropdownMenuItem
+              disabled={exportDisabled}
+              onSelect={() => void handleExport("filtered")}
+            >
               {t("stats.export.filtered")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void handleExport("all")}>

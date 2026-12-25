@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import {
   ArrowLeftRightIcon,
   DownloadIcon,
@@ -14,13 +14,14 @@ import { useCategoryColor } from "@/budget/category-color"
 import { CreateTransactionDialog } from "@/budget/create-transaction-dialog"
 import { CsvImportDialog } from "@/budget/csv-import"
 import { DeleteAllTransactionsDialog } from "@/budget/delete-all-transactions-dialog"
-import type { KindFilter, TransactionFilters } from "@/budget/filters"
+import type { KindFilter, Period, StoredWalletFilters, TransactionFilters } from "@/budget/filters"
 import { MultiSelectFilter } from "@/budget/multi-select-filter"
 import { PeriodPicker } from "@/budget/period-picker"
 import { SprintFilter } from "@/budget/sprint-filter"
 import { downloadTransactionsCsv, useCategories, usePlaces } from "@/budget/use-budget"
 import { AddChartButtons } from "@/charts/add-chart-dialog"
 import type { ChartPresetItem } from "@/charts/types"
+import type { ViewPeriod } from "@/charts/view-period"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -31,13 +32,30 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 type FilterBarProps = {
-  filters: TransactionFilters
-  onChange: (filters: TransactionFilters) => void
+  filters: StoredWalletFilters
+  resolved: TransactionFilters
+  resolvedPeriod: Period
+  today: string
+  noSprint?: boolean
+  exportDisabled?: boolean
+  onChange: (filters: StoredWalletFilters) => void
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
+  viewSwitcher?: ReactNode
 }
 
-export function FilterBar({ filters, onChange, charts, onAddCharts }: FilterBarProps) {
+export function FilterBar({
+  filters,
+  resolved,
+  resolvedPeriod,
+  today,
+  noSprint = false,
+  exportDisabled = false,
+  onChange,
+  charts,
+  onAddCharts,
+  viewSwitcher,
+}: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
   const places = usePlaces()
@@ -58,18 +76,29 @@ export function FilterBar({ filters, onChange, charts, onAddCharts }: FilterBarP
 
   async function handleExport(scope: "filtered" | "all") {
     try {
-      await downloadTransactionsCsv(scope, filters)
+      await downloadTransactionsCsv(scope, resolved)
     } catch (caught) {
       toast.error(caught instanceof Error ? caught.message : t("common.error"))
     }
   }
 
+  function changePeriod(period: ViewPeriod) {
+    onChange({ ...filters, period })
+  }
+
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <PeriodPicker period={filters.period} onChange={(period) => onChange({ ...filters, period })} />
+      {viewSwitcher}
+      <PeriodPicker
+        period={resolvedPeriod}
+        onChange={(period) => changePeriod({ kind: "dates", ...period })}
+      />
       <SprintFilter
         period={filters.period}
-        onSelect={(period) => onChange({ ...filters, period })}
+        resolved={resolvedPeriod}
+        currentDate={today}
+        noSprint={noSprint}
+        onSelect={changePeriod}
       />
       <MultiSelectFilter
         label={t("budget.filter.categories")}
@@ -119,7 +148,10 @@ export function FilterBar({ filters, onChange, charts, onAddCharts }: FilterBarP
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onSelect={() => void handleExport("filtered")}>
+            <DropdownMenuItem
+              disabled={exportDisabled}
+              onSelect={() => void handleExport("filtered")}
+            >
               {t("budget.export.filtered")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => void handleExport("all")}>

@@ -77,6 +77,41 @@ public class SprintsController : ApiControllerBase
             : Ok(ToDto(sprint));
     }
 
+    /// <summary>
+    /// Returns the current, previous or next sprint relative to the given date.
+    /// offset=0: the sprint that covers the date. offset=-1: the latest sprint that ended before the date.
+    /// offset=1: the earliest sprint that starts after the date.
+    /// </summary>
+    [HttpGet("relative")]
+    [ProducesResponseType<SprintDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Relative([FromQuery] RelativeSprintQuery query, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.UserId!.Value;
+        var date = query.Date;
+        var sprints = _db.Sprints.AsNoTracking().Where(s => s.UserId == userId);
+
+        Sprint? sprint = query.Offset switch
+        {
+            0 => await sprints.FirstOrDefaultAsync(
+                s => s.StartDate <= date && date <= s.EndDate,
+                cancellationToken),
+            -1 => await sprints
+                .Where(s => s.EndDate < date)
+                .OrderByDescending(s => s.EndDate)
+                .FirstOrDefaultAsync(cancellationToken),
+            _ => await sprints
+                .Where(s => s.StartDate > date)
+                .OrderBy(s => s.StartDate)
+                .FirstOrDefaultAsync(cancellationToken),
+        };
+
+        return sprint is null
+            ? ProblemResult(StatusCodes.Status404NotFound, "There is no matching sprint.")
+            : Ok(ToDto(sprint));
+    }
+
     /// <summary>Returns a sprint by id.</summary>
     [HttpGet("{id:guid}")]
     [ProducesResponseType<SprintDto>(StatusCodes.Status200OK)]

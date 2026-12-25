@@ -1,4 +1,5 @@
 import { addDays, diffDays } from "@/sprints/sprint-utils"
+import { parseViewPeriod, type ViewPeriod } from "@/charts/view-period"
 
 export type KindFilter = "all" | "income" | "expense"
 
@@ -11,33 +12,38 @@ export type TransactionFilters = {
   kind: KindFilter
 }
 
+export type StoredWalletFilters = {
+  period: ViewPeriod
+  categoryIds: string[]
+  placeIds: string[]
+  kind: KindFilter
+}
+
 export type DayPoint = { date: string; total: number }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const KINDS: readonly KindFilter[] = ["all", "income", "expense"]
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string")
 }
 
-function isOptionalDate(value: unknown): value is string | undefined {
-  return value === undefined || (typeof value === "string" && DATE_PATTERN.test(value))
+function isEmptyFilters(value: object) {
+  return Object.keys(value).length === 0
 }
 
-export function parseWalletFilters(value: unknown): TransactionFilters | null {
+export function parseWalletFilters(value: unknown): StoredWalletFilters | null {
   if (typeof value !== "object" || value === null) {
     return null
   }
 
-  const { period, categoryIds, placeIds, kind } = value as Record<string, unknown>
-  if (typeof period !== "object" || period === null) {
+  if (isEmptyFilters(value)) {
     return null
   }
 
-  const { from, to } = period as Record<string, unknown>
+  const { period, categoryIds, placeIds, kind } = value as Record<string, unknown>
+  const parsedPeriod = parseViewPeriod(period)
   if (
-    !isOptionalDate(from) ||
-    !isOptionalDate(to) ||
+    !parsedPeriod ||
     !isStringArray(categoryIds) ||
     !isStringArray(placeIds) ||
     !KINDS.includes(kind as KindFilter)
@@ -45,7 +51,7 @@ export function parseWalletFilters(value: unknown): TransactionFilters | null {
     return null
   }
 
-  return { period: { from, to }, categoryIds, placeIds, kind: kind as KindFilter }
+  return { period: parsedPeriod, categoryIds, placeIds, kind: kind as KindFilter }
 }
 
 type DayTotal = { date?: string; total?: number }

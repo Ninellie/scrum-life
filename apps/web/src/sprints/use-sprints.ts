@@ -12,6 +12,7 @@ export const sprintKeys = {
   all: ["sprints"] as const,
   list: ["sprints", "list"] as const,
   detail: (id: string) => ["sprints", "detail", id] as const,
+  relative: (offset: number, date: string) => ["sprints", "relative", offset, date] as const,
   settings: ["settings"] as const,
 }
 
@@ -52,6 +53,28 @@ export function useSprint(id: string, date?: string) {
   return useQuery({
     queryKey: date ? [...sprintKeys.detail(id), date] : sprintKeys.detail(id),
     queryFn: () => fetchSprint(id, date),
+  })
+}
+
+async function fetchRelativeSprint(offset: number, date: string): Promise<Sprint | null> {
+  try {
+    return await unwrap(
+      api.GET("/api/sprints/relative", { params: { query: { offset, date } } })
+    )
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+export function useRelativeSprint(offset: number, date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: sprintKeys.relative(offset, date),
+    queryFn: () => fetchRelativeSprint(offset, date),
+    enabled,
   })
 }
 

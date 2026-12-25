@@ -8,9 +8,7 @@ public class PagePreset : IAuditable
 
     public string Page { get; set; } = string.Empty;
 
-    public string ChartsJson { get; set; } = "[]";
-
-    public string FiltersJson { get; set; } = "{}";
+    public Guid? ActiveViewId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 

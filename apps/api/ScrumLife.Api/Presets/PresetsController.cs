@@ -19,16 +19,11 @@ public record ChartPresetDto(
     string? Curve,
     bool? ShowValues);
 
-public record PagePresetDto(IReadOnlyList<ChartPresetDto> Charts, JsonElement Filters);
-
-public record UpdatePagePresetRequest(IReadOnlyList<ChartPresetDto> Charts, JsonElement Filters);
-
 [Route("api/users/me/presets/{page}")]
 [Produces("application/json")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 public class PresetsController : ApiControllerBase
 {
-    private static readonly JsonElement EmptyFilters = JsonDocument.Parse("{}").RootElement;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -44,10 +39,10 @@ public class PresetsController : ApiControllerBase
         _currentUser = currentUser;
     }
 
-    /// <summary>Returns the current user's chart preset for the page. An empty preset (no charts,
-    /// no filters) is returned if nothing was saved yet.</summary>
+    /// <summary>Returns the current user's saved views for the page. If none exist, a default
+    /// view named Основной is created and made active.</summary>
     [HttpGet]
-    [ProducesResponseType<PagePresetDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PageViewsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(string page, CancellationToken cancellationToken)
     {
@@ -57,26 +52,69 @@ public class PresetsController : ApiControllerBase
         }
 
         var userId = _currentUser.UserId!.Value;
-        var preset = await _db.PagePresets.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.UserId == userId && p.Page == page, cancellationToken);
-
-        if (preset is null)
+        var views = await LoadViewsAsync(userId, page, cancellationToken);
+        if (views.Count == 0)
         {
-            return Ok(new PagePresetDto([], EmptyFilters));
+            try
+            {
+                await CreateDefaultViewAsync(userId, page, cancellationToken);
+            }
+            catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+            {
+                _db.ChangeTracker.Clear();
+            }
+
+            views = await LoadViewsAsync(userId, page, cancellationToken);
+            if (views.Count == 0)
+            {
+                await CreateDefaultViewAsync(userId, page, cancellationToken);
+                views = await LoadViewsAsync(userId, page, cancellationToken);
+            }
         }
 
-        return Ok(ToDto(preset));
+        var preset = await _db.PagePresets.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Page == page, cancellationToken);
+        var activeViewId = ResolveActiveViewId(preset?.ActiveViewId, views);
+        return Ok(new PageViewsDto(activeViewId, views.Select(ToViewDto).ToList()));
     }
 
-    /// <summary>Replaces the current user's chart preset for the page: the full list of charts
-    /// (order, scale, size) and the filters snapshot.</summary>
-    [HttpPut]
-    [ProducesResponseType<PagePresetDto>(StatusCodes.Status200OK)]
+    /// <summary>Makes the given view active for the page.</summary>
+    [HttpPut("active")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(
+    public async Task<IActionResult> SetActive(
         string page,
-        UpdatePagePresetRequest request,
+        SetActiveViewRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!PresetCatalog.IsValidPage(page))
+        {
+            return ProblemResult(StatusCodes.Status404NotFound, "Unknown preset page.");
+        }
+
+        var userId = _currentUser.UserId!.Value;
+        var view = await FindViewAsync(userId, page, request.ViewId, cancellationToken);
+        if (view is null)
+        {
+            return ViewNotFound();
+        }
+
+        var preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
+        preset.ActiveViewId = view.Id;
+        await _db.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Creates a view and makes it active.</summary>
+    [HttpPost("views")]
+    [ProducesResponseType<PageViewDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateView(
+        string page,
+        CreatePageViewRequest request,
         CancellationToken cancellationToken)
     {
         if (!PresetCatalog.IsValidPage(page))
@@ -92,22 +130,183 @@ public class PresetsController : ApiControllerBase
         }
 
         var userId = _currentUser.UserId!.Value;
-        var preset = await _db.PagePresets.FirstOrDefaultAsync(
-            p => p.UserId == userId && p.Page == page, cancellationToken);
-
-        if (preset is null)
+        var view = new PageView
         {
-            preset = new PagePreset { UserId = userId, Page = page };
-            _db.PagePresets.Add(preset);
+            UserId = userId,
+            Page = page,
+            Name = request.Name.Trim(),
+            ChartsJson = JsonSerializer.Serialize(charts, JsonOptions),
+            FiltersJson = SerializeFilters(request.Filters),
+        };
+        _db.PageViews.Add(view);
+
+        var preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
+        preset.ActiveViewId = view.Id;
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+        {
+            return ProblemResult(StatusCodes.Status409Conflict, "A view with this name already exists.");
         }
 
-        preset.ChartsJson = JsonSerializer.Serialize(charts, JsonOptions);
-        preset.FiltersJson = request.Filters.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null
-            ? "{}"
-            : request.Filters.GetRawText();
+        return StatusCode(StatusCodes.Status201Created, ToViewDto(view));
+    }
+
+    /// <summary>Replaces a view's name, charts and filters.</summary>
+    [HttpPut("views/{id:guid}")]
+    [ProducesResponseType<PageViewDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> UpdateView(
+        string page,
+        Guid id,
+        UpdatePageViewRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!PresetCatalog.IsValidPage(page))
+        {
+            return ProblemResult(StatusCodes.Status404NotFound, "Unknown preset page.");
+        }
+
+        var charts = (request.Charts ?? []).Select(NormalizeChart).ToList();
+        var validationProblem = Validate(page, charts);
+        if (validationProblem is not null)
+        {
+            return validationProblem;
+        }
+
+        var userId = _currentUser.UserId!.Value;
+        var view = await FindViewAsync(userId, page, id, cancellationToken);
+        if (view is null)
+        {
+            return ViewNotFound();
+        }
+
+        view.Name = request.Name.Trim();
+        view.ChartsJson = JsonSerializer.Serialize(charts, JsonOptions);
+        view.FiltersJson = SerializeFilters(request.Filters);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+        {
+            return ProblemResult(StatusCodes.Status409Conflict, "A view with this name already exists.");
+        }
+
+        return Ok(ToViewDto(view));
+    }
+
+    /// <summary>Deletes a view. The last remaining view cannot be deleted. If the active view is
+    /// deleted, the first remaining view (by creation date) becomes active.</summary>
+    [HttpDelete("views/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteView(string page, Guid id, CancellationToken cancellationToken)
+    {
+        if (!PresetCatalog.IsValidPage(page))
+        {
+            return ProblemResult(StatusCodes.Status404NotFound, "Unknown preset page.");
+        }
+
+        var userId = _currentUser.UserId!.Value;
+        var views = await _db.PageViews
+            .Where(v => v.UserId == userId && v.Page == page)
+            .OrderBy(v => v.CreatedAt)
+            .ToListAsync(cancellationToken);
+        var view = views.FirstOrDefault(v => v.Id == id);
+        if (view is null)
+        {
+            return ViewNotFound();
+        }
+
+        if (views.Count == 1)
+        {
+            return ProblemResult(StatusCodes.Status409Conflict, "The last view cannot be deleted.");
+        }
+
+        _db.PageViews.Remove(view);
+
+        var preset = await _db.PagePresets
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Page == page, cancellationToken);
+        if (preset is not null && preset.ActiveViewId == view.Id)
+        {
+            preset.ActiveViewId = views.First(v => v.Id != view.Id).Id;
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
-        return Ok(ToDto(preset));
+        return NoContent();
+    }
+
+    private async Task<List<PageView>> LoadViewsAsync(Guid userId, string page, CancellationToken cancellationToken)
+    {
+        return await _db.PageViews.AsNoTracking()
+            .Where(v => v.UserId == userId && v.Page == page)
+            .OrderBy(v => v.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<PageView?> FindViewAsync(
+        Guid userId,
+        string page,
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        return await _db.PageViews.FirstOrDefaultAsync(
+            v => v.Id == id && v.UserId == userId && v.Page == page,
+            cancellationToken);
+    }
+
+    private async Task CreateDefaultViewAsync(Guid userId, string page, CancellationToken cancellationToken)
+    {
+        var view = new PageView
+        {
+            UserId = userId,
+            Page = page,
+            Name = PageViewRules.DefaultName,
+            ChartsJson = "[]",
+            FiltersJson = "{}",
+        };
+        _db.PageViews.Add(view);
+
+        var preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
+        preset.ActiveViewId = view.Id;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<PagePreset> GetOrCreatePresetAsync(Guid userId, string page, CancellationToken cancellationToken)
+    {
+        var preset = await _db.PagePresets
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Page == page, cancellationToken);
+        if (preset is not null)
+        {
+            return preset;
+        }
+
+        preset = new PagePreset { UserId = userId, Page = page };
+        _db.PagePresets.Add(preset);
+        return preset;
+    }
+
+    private static Guid ResolveActiveViewId(Guid? activeViewId, IReadOnlyList<PageView> views)
+    {
+        if (activeViewId is Guid id && views.Any(v => v.Id == id))
+        {
+            return id;
+        }
+
+        return views[0].Id;
+    }
+
+    private ObjectResult ViewNotFound()
+    {
+        return ProblemResult(StatusCodes.Status404NotFound, "The view was not found.");
     }
 
     private ObjectResult? Validate(string page, IReadOnlyList<ChartPresetDto> charts)
@@ -220,13 +419,20 @@ public class PresetsController : ApiControllerBase
         return new ObjectResult(problem) { StatusCode = StatusCodes.Status400BadRequest };
     }
 
-    private static PagePresetDto ToDto(PagePreset preset)
+    private static PageViewDto ToViewDto(PageView view)
     {
-        var charts = (JsonSerializer.Deserialize<IReadOnlyList<ChartPresetDto>>(preset.ChartsJson, JsonOptions) ?? [])
+        var charts = (JsonSerializer.Deserialize<IReadOnlyList<ChartPresetDto>>(view.ChartsJson, JsonOptions) ?? [])
             .Select(NormalizeChart)
             .ToList();
-        var filters = JsonDocument.Parse(preset.FiltersJson).RootElement;
-        return new PagePresetDto(charts, filters);
+        using var document = JsonDocument.Parse(view.FiltersJson);
+        return new PageViewDto(view.Id, view.Name, charts, document.RootElement.Clone());
+    }
+
+    private static string SerializeFilters(JsonElement filters)
+    {
+        return filters.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null
+            ? "{}"
+            : filters.GetRawText();
     }
 
     private static ChartPresetDto NormalizeChart(ChartPresetDto chart)

@@ -41,6 +41,8 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
 
     public DbSet<PagePreset> PagePresets => Set<PagePreset>();
 
+    public DbSet<PageView> PageViews => Set<PageView>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public Guid? CurrentUserId => _currentUser.UserId;
@@ -188,10 +190,22 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
                 table.HasCheckConstraint("ck_page_presets_page", "page in ('stats', 'wallet')"));
             preset.HasKey(p => new { p.UserId, p.Page });
             preset.Property(p => p.Page).HasMaxLength(16);
-            preset.Property(p => p.ChartsJson).HasColumnName("charts").HasColumnType("jsonb");
-            preset.Property(p => p.FiltersJson).HasColumnName("filters").HasColumnType("jsonb");
             preset.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             preset.HasQueryFilter(p => CurrentUserIsAdmin || p.UserId == CurrentUserId);
+        });
+
+        builder.Entity<PageView>(view =>
+        {
+            view.ToTable("page_views", table =>
+                table.HasCheckConstraint("ck_page_views_page", "page in ('stats', 'wallet')"));
+            view.HasKey(v => v.Id);
+            view.Property(v => v.Page).HasMaxLength(16);
+            view.Property(v => v.Name).HasMaxLength(64).IsRequired();
+            view.Property(v => v.ChartsJson).HasColumnName("charts").HasColumnType("jsonb");
+            view.Property(v => v.FiltersJson).HasColumnName("filters").HasColumnType("jsonb");
+            view.HasOne<AppUser>().WithMany().HasForeignKey(v => v.UserId).OnDelete(DeleteBehavior.Cascade);
+            view.HasIndex(v => new { v.UserId, v.Page, v.Name }).IsUnique();
+            view.HasQueryFilter(v => CurrentUserIsAdmin || v.UserId == CurrentUserId);
         });
     }
 

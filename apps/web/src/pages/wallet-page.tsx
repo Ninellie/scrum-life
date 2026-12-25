@@ -1,55 +1,62 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import { useCurrentUser } from "@/auth/use-auth"
+import { todayLocal } from "@/budget/budget-utils"
 import { useCategoryColor } from "@/budget/category-color"
 import { FilterBar } from "@/budget/filter-bar"
-import { parseWalletFilters, type TransactionFilters } from "@/budget/filters"
+import {
+  parseWalletFilters,
+  type StoredWalletFilters,
+  type TransactionFilters,
+} from "@/budget/filters"
 import { TransactionsTable } from "@/budget/transactions-table"
 import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/budget/use-budget"
 import type { WalletChartContext } from "@/charts/catalog-wallet"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
+import { SaveViewButton } from "@/charts/save-view-button"
 import type { ChartCurve, ChartPresetItem, ChartSize, XScale } from "@/charts/types"
 import {
+  activeViewOf,
   normalizeCharts,
-  useFlushPagePreset,
   usePagePreset,
-  useSavePagePreset,
+  useSaveView,
+  useViewDraft,
 } from "@/charts/use-page-preset"
-import { useSprint } from "@/sprints/use-sprints"
+import { ViewSwitcher } from "@/charts/view-switcher"
+import { useResolvedPeriod } from "@/sprints/use-resolved-period"
 
 const NO_ITEMS: never[] = []
 
+const DEFAULT_WALLET_FILTERS: StoredWalletFilters = {
+  period: { kind: "currentSprint" },
+  categoryIds: [],
+  placeIds: [],
+  kind: "all",
+}
+
 export function WalletPage() {
   const { t } = useTranslation()
-  const current = useSprint("current")
+  const today = todayLocal()
   const categories = useCategories()
   const places = usePlaces()
   const categoryColor = useCategoryColor()
   const user = useCurrentUser()
   const userId = user.data?.id
   const presetQuery = usePagePreset(userId, "wallet")
-  const savePreset = useSavePagePreset(userId, "wallet")
-  useFlushPagePreset(userId, "wallet")
-  const charts = normalizeCharts(presetQuery.data?.charts)
-  const storedFilters = parseWalletFilters(presetQuery.data?.filters)
+  const activeView = activeViewOf(presetQuery.data)
+  const savedCharts = normalizeCharts(activeView?.charts)
+  const savedFilters = parseWalletFilters(activeView?.filters) ?? DEFAULT_WALLET_FILTERS
+  const draft = useViewDraft(activeView?.id, savedCharts, savedFilters)
+  const saveView = useSaveView(userId, "wallet", activeView?.id, activeView?.name ?? undefined)
+  const [saving, setSaving] = useState(false)
+  const charts = draft.charts
+  const storedFilters = draft.filters
 
-  const defaults = useMemo<TransactionFilters>(
-    () => ({
-      period: current.data ? { from: current.data.startDate!, to: current.data.endDate! } : {},
-      categoryIds: [],
-      placeIds: [],
-      kind: "all",
-    }),
-    [current.data]
-  )
   const filters = useMemo(() => {
     const custom = storedFilters
-    if (!custom) {
-      return defaults
-    }
-
     const categoryIds = new Set(categories.data?.map((category) => category.id))
     const placeIds = new Set(places.data?.map((place) => place.id))
     return {
@@ -59,13 +66,26 @@ export function WalletPage() {
         : custom.categoryIds,
       placeIds: places.data ? custom.placeIds.filter((id) => placeIds.has(id)) : custom.placeIds,
     }
-  }, [storedFilters, defaults, categories.data, places.data])
-  const filtersReady =
-    Boolean(userId) && !presetQuery.isPending && (storedFilters !== null || !current.isPending)
-  const chartsReady = filtersReady && charts.length > 0
+  }, [storedFilters, categories.data, places.data])
 
-  const transactions = useTransactions(filters, filtersReady)
-  const summary = useBudgetSummary(filters, chartsReady)
+  const resolvedPeriod = useResolvedPeriod(filters.period, "all")
+  const noSprint = resolvedPeriod.status === "noSprint"
+  const resolved = useMemo<TransactionFilters>(
+    () => ({
+      period: resolvedPeriod.period,
+      categoryIds: filters.categoryIds,
+      placeIds: filters.placeIds,
+      kind: filters.kind,
+    }),
+    [filters, resolvedPeriod.period]
+  )
+  const filtersReady =
+    Boolean(userId) && !presetQuery.isPending && resolvedPeriod.status !== "loading"
+  const dataEnabled = filtersReady && resolvedPeriod.status === "ready"
+  const chartsReady = dataEnabled && charts.length > 0
+
+  const transactions = useTransactions(resolved, dataEnabled)
+  const summary = useBudgetSummary(resolved, chartsReady)
 
   const categoryNames = useMemo(
     () => new Map((categories.data ?? []).map((category) => [category.id!, category.name!])),
@@ -78,58 +98,98 @@ export function WalletPage() {
   const context = useMemo<WalletChartContext>(
     () => ({
       summary: summary.data,
-      period: filters.period,
+      period: resolved.period,
       categoryNames,
       placeNames,
       categoryColor,
       noPlaceLabel: t("budget.picker.noPlace"),
     }),
-    [summary.data, filters.period, categoryNames, placeNames, categoryColor, t]
+    [summary.data, resolved.period, categoryNames, placeNames, categoryColor, t]
   )
 
-  function persist(nextCharts: ChartPresetItem[], nextFilters: TransactionFilters) {
-    savePreset({ charts: nextCharts, filters: nextFilters })
+  function persist(nextCharts: ChartPresetItem[], nextFilters: StoredWalletFilters) {
+    draft.update({ charts: nextCharts, filters: nextFilters })
   }
 
   function updateCharts(next: ChartPresetItem[]) {
-    persist(next, storedFilters ?? filters)
+    persist(next, storedFilters)
+  }
+
+  async function saveChanges() {
+    if (saving) {
+      return
+    }
+
+    setSaving(true)
+    try {
+      await saveView({ charts, filters: storedFilters })
+      draft.reset()
+    } catch {
+      toast.error(t("charts.saveFailed"))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div className="flex min-h-full flex-col gap-4">
       <h1 className="sr-only">{t("nav.wallet")}</h1>
-      <ChartsPanel
-        page="wallet"
-        charts={charts}
-        renderChart={(chart, size) => (
-          <ChartView page="wallet" chart={chart} size={size} context={context} />
-        )}
-        onReorder={updateCharts}
-        onChangeSize={(id, size: ChartSize) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, size } : chart)))
-        }
-        onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
-        onChangeScale={(id, scale: XScale) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
-        }
-        onChangeCurve={(id, curve: ChartCurve) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, curve } : chart)))
-        }
-        onChangeShowValues={(id, showValues: boolean) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
-        }
-      />
+      {noSprint ? <p className="text-sm text-muted-foreground">{t("charts.noSprint")}</p> : null}
+      {resolvedPeriod.status === "error" ? (
+        <p className="text-sm text-destructive">{t("common.error")}</p>
+      ) : null}
+      {noSprint ? null : (
+        <ChartsPanel
+          page="wallet"
+          charts={charts}
+          renderChart={(chart, size) => (
+            <ChartView page="wallet" chart={chart} size={size} context={context} />
+          )}
+          onReorder={updateCharts}
+          onChangeSize={(id, size: ChartSize) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, size } : chart)))
+          }
+          onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
+          onChangeScale={(id, scale: XScale) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
+          }
+          onChangeCurve={(id, curve: ChartCurve) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, curve } : chart)))
+          }
+          onChangeShowValues={(id, showValues: boolean) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
+          }
+        />
+      )}
       <FilterBar
         filters={filters}
+        resolved={resolved}
+        resolvedPeriod={resolvedPeriod.period}
+        today={today}
+        noSprint={noSprint}
+        exportDisabled={noSprint}
         onChange={(next) => persist(charts, next)}
         charts={charts}
         onAddCharts={updateCharts}
+        viewSwitcher={
+          userId && presetQuery.data ? (
+            <>
+              <ViewSwitcher
+                userId={userId}
+                page="wallet"
+                data={presetQuery.data}
+                snapshot={{ charts, filters: storedFilters }}
+              />
+              <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
+            </>
+          ) : null
+        }
       />
       <TransactionsTable
-        rows={transactions.data ?? NO_ITEMS}
-        isPending={!filtersReady || transactions.isPending}
-        isError={transactions.isError}
-        hasMore={transactions.hasNextPage}
+        rows={noSprint ? NO_ITEMS : (transactions.data ?? NO_ITEMS)}
+        isPending={!filtersReady || (!noSprint && transactions.isPending)}
+        isError={transactions.isError || resolvedPeriod.status === "error"}
+        hasMore={!noSprint && transactions.hasNextPage}
         isFetchingMore={transactions.isFetchingNextPage}
         onLoadMore={() => void transactions.fetchNextPage()}
       />

@@ -458,6 +458,42 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("page");
 
+                    b.Property<Guid?>("ActiveViewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_view_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("UserId", "Page")
+                        .HasName("pk_page_presets");
+
+                    b.ToTable("page_presets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_page_presets_page", "page in ('stats', 'wallet')");
+                        });
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Presets.PageView", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
                     b.Property<string>("ChartsJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -476,6 +512,18 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("filters");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Page")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("page");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -484,12 +532,20 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
-                    b.HasKey("UserId", "Page")
-                        .HasName("pk_page_presets");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
 
-                    b.ToTable("page_presets", null, t =>
+                    b.HasKey("Id")
+                        .HasName("pk_page_views");
+
+                    b.HasIndex("UserId", "Page", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_page_views_user_id_page_name");
+
+                    b.ToTable("page_views", null, t =>
                         {
-                            t.HasCheckConstraint("ck_page_presets_page", "page in ('stats', 'wallet')");
+                            t.HasCheckConstraint("ck_page_views_page", "page in ('stats', 'wallet')");
                         });
                 });
 
@@ -811,6 +867,16 @@ namespace ScrumLife.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_page_presets_users_user_id");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Presets.PageView", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_page_views_users_user_id");
                 });
 
             modelBuilder.Entity("ScrumLife.Api.Settings.UserSettings", b =>

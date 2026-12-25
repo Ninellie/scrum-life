@@ -855,8 +855,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Returns the current user's chart preset for the page. An empty preset (no charts,
-         *                 no filters) is returned if nothing was saved yet.
+         * Returns the current user's saved views for the page. If none exist, a default
+         *                 view named Основной is created and made active.
          */
         get: {
             parameters: {
@@ -875,7 +875,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PagePresetDto"];
+                        "application/json": components["schemas"]["PageViewsDto"];
                     };
                 };
                 /** @description Unauthorized */
@@ -898,10 +898,23 @@ export interface paths {
                 };
             };
         };
-        /**
-         * Replaces the current user's chart preset for the page: the full list of charts
-         *                 (order, scale, collapsed state) and the filters snapshot.
-         */
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/presets/{page}/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Makes the given view active for the page. */
         put: {
             parameters: {
                 query?: never;
@@ -913,20 +926,18 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["UpdatePagePresetRequest"];
-                    "text/json": components["schemas"]["UpdatePagePresetRequest"];
-                    "application/*+json": components["schemas"]["UpdatePagePresetRequest"];
+                    "application/json": components["schemas"]["SetActiveViewRequest"];
+                    "text/json": components["schemas"]["SetActiveViewRequest"];
+                    "application/*+json": components["schemas"]["SetActiveViewRequest"];
                 };
             };
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": components["schemas"]["PagePresetDto"];
-                    };
+                    content?: never;
                 };
                 /** @description Bad Request */
                 400: {
@@ -959,6 +970,218 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/presets/{page}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates a view and makes it active. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreatePageViewRequest"];
+                    "text/json": components["schemas"]["CreatePageViewRequest"];
+                    "application/*+json": components["schemas"]["CreatePageViewRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PageViewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/presets/{page}/views/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces a view's name, charts and filters. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePageViewRequest"];
+                    "text/json": components["schemas"]["UpdatePageViewRequest"];
+                    "application/*+json": components["schemas"]["UpdatePageViewRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PageViewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Deletes a view. The last remaining view cannot be deleted. If the active view is
+         *                 deleted, the first remaining view (by creation date) becomes active.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    page: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1181,6 +1404,78 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["SprintDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sprints/relative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns the current, previous or next sprint relative to the given date.
+         *     offset=0: the sprint that covers the date. offset=-1: the latest sprint that ended before the date.
+         *     offset=1: the earliest sprint that starts after the date.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relative sprint: -1 previous, 0 current, 1 next. */
+                    offset?: number;
+                    /** @description Local date (yyyy-MM-dd) used as "today". */
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SprintDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -3207,6 +3502,11 @@ export interface components {
             curve?: string | null;
             showValues?: boolean | null;
         };
+        CreatePageViewRequest: {
+            name?: string | null;
+            charts?: components["schemas"]["ChartPresetDto"][] | null;
+            filters?: unknown;
+        };
         CreateUserRequest: {
             userName?: string | null;
             password?: string | null;
@@ -3257,9 +3557,17 @@ export interface components {
             userName?: string | null;
             password?: string | null;
         };
-        PagePresetDto: {
+        PageViewDto: {
+            /** Format: uuid */
+            id?: string;
+            name?: string | null;
             charts?: components["schemas"]["ChartPresetDto"][] | null;
             filters?: unknown;
+        };
+        PageViewsDto: {
+            /** Format: uuid */
+            activeViewId?: string;
+            views?: components["schemas"]["PageViewDto"][] | null;
         };
         PlaceDto: {
             /** Format: uuid */
@@ -3303,6 +3611,10 @@ export interface components {
         ResetPasswordRequest: {
             newPassword?: string | null;
             confirmPassword?: string | null;
+        };
+        SetActiveViewRequest: {
+            /** Format: uuid */
+            viewId?: string;
         };
         SprintDto: {
             /** Format: uuid */
@@ -3462,7 +3774,8 @@ export interface components {
             /** Format: int32 */
             count?: number;
         };
-        UpdatePagePresetRequest: {
+        UpdatePageViewRequest: {
+            name?: string | null;
             charts?: components["schemas"]["ChartPresetDto"][] | null;
             filters?: unknown;
         };

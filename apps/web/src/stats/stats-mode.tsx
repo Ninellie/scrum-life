@@ -1,19 +1,23 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import { useCurrentUser } from "@/auth/use-auth"
 import { todayLocal } from "@/budget/budget-utils"
 import type { StatsChartContext } from "@/charts/catalog-stats"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
+import { SaveViewButton } from "@/charts/save-view-button"
 import type { ChartCurve, ChartPresetItem, ChartSize, ChartSplit, XScale } from "@/charts/types"
 import {
+  activeViewOf,
   normalizeCharts,
-  useFlushPagePreset,
   usePagePreset,
-  useSavePagePreset,
+  useSaveView,
+  useViewDraft,
 } from "@/charts/use-page-preset"
-import { useSprint } from "@/sprints/use-sprints"
+import { ViewSwitcher } from "@/charts/view-switcher"
+import { useResolvedPeriod } from "@/sprints/use-resolved-period"
 import { StatFilterBar } from "@/stats/stat-filter-bar"
 import {
   DEFAULT_STAT_FILTERS,
@@ -22,7 +26,6 @@ import {
   type StatFilters,
 } from "@/stats/stat-filters"
 import { useCategoryColor } from "@/stats/stat-colors"
-import { shiftDate, weekStartOf } from "@/stats/stat-time"
 import { StatsTable } from "@/stats/stats-table"
 import { useStatCategories, useStats, useStatsSummary } from "@/stats/use-stats"
 
@@ -31,23 +34,42 @@ const NO_ITEMS: never[] = []
 export function StatsMode() {
   const { t } = useTranslation()
   const today = todayLocal()
-  const sprint = useSprint("current", today)
   const categories = useStatCategories()
   const colorOf = useCategoryColor()
   const user = useCurrentUser()
   const userId = user.data?.id
   const presetQuery = usePagePreset(userId, "stats")
-  const savePreset = useSavePagePreset(userId, "stats")
-  useFlushPagePreset(userId, "stats")
-  const charts = normalizeCharts(presetQuery.data?.charts)
-  const storedFilters = parseStatFilters(presetQuery.data?.filters)
+  const activeView = activeViewOf(presetQuery.data)
+  const savedCharts = normalizeCharts(activeView?.charts)
+  const savedFilters = parseStatFilters(activeView?.filters) ?? DEFAULT_STAT_FILTERS
+  const draft = useViewDraft(activeView?.id, savedCharts, savedFilters)
+  const saveView = useSaveView(userId, "stats", activeView?.id, activeView?.name ?? undefined)
+  const [saving, setSaving] = useState(false)
+  const charts = draft.charts
+  const storedFilters = draft.filters
 
   function persist(nextCharts: ChartPresetItem[], nextFilters: StatFilters) {
-    savePreset({ charts: nextCharts, filters: nextFilters })
+    draft.update({ charts: nextCharts, filters: nextFilters })
+  }
+
+  async function saveChanges() {
+    if (saving) {
+      return
+    }
+
+    setSaving(true)
+    try {
+      await saveView({ charts, filters: storedFilters })
+      draft.reset()
+    } catch {
+      toast.error(t("charts.saveFailed"))
+    } finally {
+      setSaving(false)
+    }
   }
 
   const filters = useMemo<StatFilters>(() => {
-    const custom = storedFilters ?? DEFAULT_STAT_FILTERS
+    const custom = storedFilters
     if (!categories.data) {
       return custom
     }
@@ -59,31 +81,22 @@ export function StatsMode() {
     }
   }, [storedFilters, categories.data])
 
-  const sprintData = sprint.data
-  const resolved = useMemo<ResolvedStatFilters>(() => {
-    let period: ResolvedStatFilters["period"]
-    if (filters.period.kind === "dates") {
-      period = { from: filters.period.from, to: filters.period.to }
-    } else if (sprintData) {
-      period = { from: sprintData.startDate!, to: sprintData.endDate! }
-    } else {
-      const weekStart = weekStartOf(today)
-      period = { from: weekStart, to: shiftDate(weekStart, 6) }
-    }
-
-    return {
-      period,
+  const resolvedPeriod = useResolvedPeriod(filters.period, "week")
+  const noSprint = resolvedPeriod.status === "noSprint"
+  const resolved = useMemo<ResolvedStatFilters>(
+    () => ({
+      period: resolvedPeriod.period,
       categoryIds: filters.categoryIds,
       uncategorized: filters.uncategorized,
-    }
-  }, [filters, sprintData, today])
+    }),
+    [filters, resolvedPeriod.period]
+  )
   const filtersReady =
-    Boolean(userId) &&
-    !presetQuery.isPending &&
-    (filters.period.kind === "dates" || !sprint.isPending)
-  const chartsReady = filtersReady && charts.length > 0
+    Boolean(userId) && !presetQuery.isPending && resolvedPeriod.status !== "loading"
+  const dataEnabled = filtersReady && resolvedPeriod.status === "ready"
+  const chartsReady = dataEnabled && charts.length > 0
 
-  const stats = useStats(resolved, filtersReady)
+  const stats = useStats(resolved, dataEnabled)
   const summary = useStatsSummary(resolved, chartsReady)
 
   const names = useMemo(
@@ -103,48 +116,70 @@ export function StatsMode() {
   )
 
   function updateCharts(next: ChartPresetItem[]) {
-    persist(next, storedFilters ?? filters)
+    persist(next, storedFilters)
   }
 
   return (
     <>
-      <ChartsPanel
-        page="stats"
-        charts={charts}
-        renderChart={(chart, size) => (
-          <ChartView page="stats" chart={chart} size={size} context={context} />
-        )}
-        onReorder={updateCharts}
-        onChangeSize={(id, size: ChartSize) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, size } : chart)))
-        }
-        onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
-        onChangeScale={(id, scale: XScale) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
-        }
-        onChangeCurve={(id, curve: ChartCurve) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, curve } : chart)))
-        }
-        onChangeShowValues={(id, showValues: boolean) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
-        }
-        onChangeSplit={(id, split: ChartSplit) =>
-          updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, split } : chart)))
-        }
-      />
+      {noSprint ? <p className="text-sm text-muted-foreground">{t("charts.noSprint")}</p> : null}
+      {resolvedPeriod.status === "error" ? (
+        <p className="text-sm text-destructive">{t("common.error")}</p>
+      ) : null}
+      {noSprint ? null : (
+        <ChartsPanel
+          page="stats"
+          charts={charts}
+          renderChart={(chart, size) => (
+            <ChartView page="stats" chart={chart} size={size} context={context} />
+          )}
+          onReorder={updateCharts}
+          onChangeSize={(id, size: ChartSize) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, size } : chart)))
+          }
+          onRemove={(id) => updateCharts(charts.filter((chart) => chart.id !== id))}
+          onChangeScale={(id, scale: XScale) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, xScale: scale } : chart)))
+          }
+          onChangeCurve={(id, curve: ChartCurve) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, curve } : chart)))
+          }
+          onChangeShowValues={(id, showValues: boolean) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
+          }
+          onChangeSplit={(id, split: ChartSplit) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, split } : chart)))
+          }
+        />
+      )}
       <StatFilterBar
         filters={filters}
         resolved={resolved}
+        resolvedPeriod={resolvedPeriod.period}
         today={today}
+        noSprint={noSprint}
+        exportDisabled={noSprint}
         onChange={(next) => persist(charts, next)}
         charts={charts}
         onAddCharts={updateCharts}
+        viewSwitcher={
+          userId && presetQuery.data ? (
+            <>
+              <ViewSwitcher
+                userId={userId}
+                page="stats"
+                data={presetQuery.data}
+                snapshot={{ charts, filters: storedFilters }}
+              />
+              <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
+            </>
+          ) : null
+        }
       />
       <StatsTable
-        rows={stats.data ?? NO_ITEMS}
-        isPending={!filtersReady || stats.isPending}
-        isError={stats.isError}
-        hasMore={stats.hasNextPage}
+        rows={noSprint ? NO_ITEMS : (stats.data ?? NO_ITEMS)}
+        isPending={!filtersReady || (!noSprint && stats.isPending)}
+        isError={stats.isError || resolvedPeriod.status === "error"}
+        hasMore={!noSprint && stats.hasNextPage}
         isFetchingMore={stats.isFetchingNextPage}
         onLoadMore={() => void stats.fetchNextPage()}
       />
