@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { DownloadIcon, EllipsisIcon, Trash2Icon } from "lucide-react"
+import { DownloadIcon, EllipsisIcon, Trash2Icon, UploadIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
@@ -15,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { CreateStatDialog } from "@/stats/create-stat-dialog"
@@ -55,6 +56,7 @@ export function StatFilterBar({
   const { t } = useTranslation()
   const categories = useStatCategories()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
 
   const categoryOptions = [
     {
@@ -112,36 +114,13 @@ export function StatFilterBar({
       />
       <div className="ml-auto flex items-center gap-2">
         <AddChartButtons page="stats" charts={charts} onAdd={onAddCharts} />
-        <CreateStatDialog />
-        <StatsCsvImportDialog />
+        <CreateStatDialog compact />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              variant="outline"
+              variant="toolbar"
               size="icon"
-              aria-label={t("stats.export.title")}
-              title={t("stats.export.title")}
-            >
-              <DownloadIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem
-              disabled={exportDisabled}
-              onSelect={() => void handleExport("filtered")}
-            >
-              {t("stats.export.filtered")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void handleExport("all")}>
-              {t("stats.export.all")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
+              className="size-[30px]"
               aria-label={t("stats.more")}
               title={t("stats.more")}
             >
@@ -149,6 +128,22 @@ export function StatFilterBar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
+              <UploadIcon />
+              {t("stats.import.title")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={exportDisabled}
+              onSelect={() => void handleExport("filtered")}
+            >
+              <DownloadIcon />
+              {t("stats.export.filtered")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void handleExport("all")}>
+              <DownloadIcon />
+              {t("stats.export.all")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
               <Trash2Icon />
               {t("stats.deleteAll.menuItem")}
@@ -156,6 +151,7 @@ export function StatFilterBar({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <StatsCsvImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
       <DeleteAllStatsDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
     </div>
   )

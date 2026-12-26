@@ -208,7 +208,7 @@ export function DaySeriesCard({
   }
 
   return (
-    <div className="flex size-full min-h-0 min-w-0">
+    <div className="flex size-full min-h-0 min-w-0 gap-3">
       <div className="min-h-0 min-w-0 flex-1">{chart}</div>
       <ChartLegendList items={lines!} />
     </div>

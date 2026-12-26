@@ -20,8 +20,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { LANGUAGES, setLanguage, type Language } from "@/i18n"
 
-const FLOATING_BUTTON_CLASS = "bg-background/80 backdrop-blur"
-
 export function HeaderActions({ showLogout, inline = false }: { showLogout: boolean; inline?: boolean }) {
   const { t, i18n } = useTranslation()
   const { setTheme } = useTheme()
@@ -36,7 +34,7 @@ export function HeaderActions({ showLogout, inline = false }: { showLogout: bool
     <div className={inline ? "flex gap-2" : "fixed top-4 right-3 z-10 flex gap-2 md:right-4"}>
       {showLogout ? (
         <Button
-          variant="secondary"
+          variant="toolbar"
           size="icon-lg"
           aria-label={t("header.currentSprint")}
           asChild
@@ -50,9 +48,8 @@ export function HeaderActions({ showLogout, inline = false }: { showLogout: bool
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="outline"
+            variant="toolbar"
             size="icon-lg"
-            className={FLOATING_BUTTON_CLASS}
             aria-label={t("header.language")}
           >
             <LanguagesIcon />
@@ -73,9 +70,8 @@ export function HeaderActions({ showLogout, inline = false }: { showLogout: bool
       </DropdownMenu>
 
       <Button
-        variant="outline"
+        variant="toolbar"
         size="icon-lg"
-        className={FLOATING_BUTTON_CLASS}
         aria-label={t("header.theme")}
         onClick={toggleTheme}
       >
@@ -85,9 +81,8 @@ export function HeaderActions({ showLogout, inline = false }: { showLogout: bool
 
       {showLogout ? (
         <Button
-          variant="outline"
+          variant="toolbar"
           size="icon-lg"
-          className={FLOATING_BUTTON_CLASS}
           aria-label={t("header.logout")}
           disabled={logout.isPending}
           onClick={() => logout.mutate()}

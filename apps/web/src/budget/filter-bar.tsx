@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react"
 import {
   ArrowLeftRightIcon,
+  ChevronDownIcon,
   DownloadIcon,
   EllipsisIcon,
   Trash2Icon,
+  UploadIcon,
   TrendingDownIcon,
   TrendingUpIcon,
 } from "lucide-react"
@@ -27,9 +29,17 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+
+const KIND_OPTIONS = [
+  { value: "all", labelKey: "budget.filter.all", icon: ArrowLeftRightIcon },
+  { value: "income", labelKey: "budget.type.income", icon: TrendingUpIcon },
+  { value: "expense", labelKey: "budget.type.expense", icon: TrendingDownIcon },
+] as const
 
 type FilterBarProps = {
   filters: StoredWalletFilters
@@ -61,6 +71,7 @@ export function FilterBar({
   const places = usePlaces()
   const categoryColor = useCategoryColor()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
 
   const categoryOptions = (categories.data ?? []).map(
     (category) => ({
@@ -73,6 +84,8 @@ export function FilterBar({
     id: place.id!,
     name: place.name!,
   }))
+  const kindOption = KIND_OPTIONS.find((option) => option.value === filters.kind) ?? KIND_OPTIONS[0]
+  const KindIcon = kindOption.icon
 
   async function handleExport(scope: "filtered" | "all") {
     try {
@@ -106,31 +119,34 @@ export function FilterBar({
         selected={filters.categoryIds}
         onChange={(categoryIds) => onChange({ ...filters, categoryIds })}
       />
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        value={filters.kind}
-        onValueChange={(kind) => kind && onChange({ ...filters, kind: kind as KindFilter })}
-      >
-        <ToggleGroupItem value="all" aria-label={t("budget.filter.all")} title={t("budget.filter.all")}>
-          <ArrowLeftRightIcon />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="income"
-          aria-label={t("budget.type.income")}
-          title={t("budget.type.income")}
-        >
-          <TrendingUpIcon />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="expense"
-          aria-label={t("budget.type.expense")}
-          title={t("budget.type.expense")}
-        >
-          <TrendingDownIcon />
-        </ToggleGroupItem>
-      </ToggleGroup>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            variant="toolbar"
+            size="sm"
+            className="font-normal"
+            aria-pressed={filters.kind !== "all"}
+          >
+            <KindIcon />
+            {t(kindOption.labelKey)}
+            <ChevronDownIcon className="text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-44">
+          <DropdownMenuRadioGroup
+            value={filters.kind}
+            onValueChange={(kind) => kind && onChange({ ...filters, kind: kind as KindFilter })}
+          >
+            {KIND_OPTIONS.map(({ value, labelKey, icon: Icon }) => (
+              <DropdownMenuRadioItem key={value} value={value}>
+                <Icon />
+                {t(labelKey)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <MultiSelectFilter
         label={t("budget.filter.places")}
         options={placeOptions}
@@ -140,32 +156,29 @@ export function FilterBar({
       <div className="ml-auto flex items-center gap-2">
         <AddChartButtons page="wallet" charts={charts} onAdd={onAddCharts} />
         <CreateTransactionDialog />
-        <CsvImportDialog />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label={t("budget.export.title")}>
-              <DownloadIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem
-              disabled={exportDisabled}
-              onSelect={() => void handleExport("filtered")}
-            >
-              {t("budget.export.filtered")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void handleExport("all")}>
-              {t("budget.export.all")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" aria-label={t("budget.moreActions")}>
+            <Button variant="toolbar" size="icon" className="size-[30px]" aria-label={t("budget.moreActions")}>
               <EllipsisIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
+              <UploadIcon />
+              {t("budget.import.title")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={exportDisabled}
+              onSelect={() => void handleExport("filtered")}
+            >
+              <DownloadIcon />
+              {t("budget.export.filtered")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void handleExport("all")}>
+              <DownloadIcon />
+              {t("budget.export.all")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
               <Trash2Icon />
               {t("budget.deleteAll.menuItem")}
@@ -173,6 +186,7 @@ export function FilterBar({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <CsvImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
       <DeleteAllTransactionsDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
     </div>
   )

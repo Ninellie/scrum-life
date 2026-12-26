@@ -186,7 +186,7 @@ export function ViewSwitcher({ userId, page, data, snapshot }: ViewSwitcherProps
     <div className="flex items-center gap-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="font-normal">
+          <Button type="button" variant="toolbar" size="sm" className="font-normal">
             {active.name}
             <ChevronDownIcon className="text-muted-foreground" />
           </Button>

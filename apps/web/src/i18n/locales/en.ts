@@ -112,7 +112,7 @@ export const en = {
       all: "All transactions",
     },
     deleteAll: {
-      menuItem: "Delete all transactions…",
+      menuItem: "Delete all…",
       title: "Delete all transactions",
       total: "Transactions to delete: {{count}}",
       warning: "This cannot be undone. Categories and places are deleted too.",
@@ -183,7 +183,7 @@ export const en = {
       done: "Events imported: {{count}}",
     },
     deleteAll: {
-      menuItem: "Delete all stats…",
+      menuItem: "Delete all…",
       title: "Delete all stats",
       total: "Events to delete: {{count}}",
       warning: "This cannot be undone. Categories are deleted too.",

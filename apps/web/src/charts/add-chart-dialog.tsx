@@ -63,8 +63,9 @@ export function AddChartButtons({ page, charts, onAdd }: AddChartButtonsProps) {
         <Button
           key={chartType}
           type="button"
-          variant="outline"
+          variant="toolbar"
           size="icon"
+          className="size-[30px]"
           aria-label={t(`charts.type.${chartType}`)}
           title={t(`charts.type.${chartType}`)}
           onClick={() => setType(chartType)}

@@ -44,7 +44,13 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
     <div className="flex items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="font-normal">
+          <Button
+            type="button"
+            variant="toolbar"
+            size="sm"
+            className="font-normal"
+            aria-pressed={Boolean(from || to)}
+          >
             <CalendarRangeIcon />
             {label}
           </Button>
@@ -69,7 +75,7 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
       {from || to ? (
         <Button
           type="button"
-          variant="ghost"
+          variant="toolbar"
           size="icon-sm"
           aria-label={t("budget.period.reset")}
           onClick={() => onChange({})}

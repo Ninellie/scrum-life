@@ -85,9 +85,10 @@ export function SprintFilter({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant="toolbar"
           size="sm"
-          className={cn("font-normal", (modeLabel || selected) && "border-primary/50 bg-primary/5")}
+          className="font-normal"
+          aria-pressed={Boolean(modeLabel || selected)}
         >
           {triggerLabel}
           <ChevronDownIcon className="text-muted-foreground" />

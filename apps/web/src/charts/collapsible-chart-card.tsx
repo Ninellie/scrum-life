@@ -32,7 +32,7 @@ const SIZES: { size: ChartSize; icon: typeof Minimize2Icon }[] = [
   { size: "large", icon: Maximize2Icon },
 ]
 const ICON_BUTTON_CLASS =
-  "flex size-7 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
+  "flex size-5 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
 
 type CollapsibleChartCardProps = {
   chart: ChartPresetItem
@@ -100,11 +100,11 @@ export function CollapsibleChartCard({
     >
       <div className="flex h-8 shrink-0 items-center gap-1 pr-1 pl-2">
         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{title}</p>
-        <div className="flex items-center">
+        <div className="flex items-center gap-1">
           <div
             role="radiogroup"
             aria-label={t("charts.size", { title })}
-            className="flex items-center"
+            className="flex items-center gap-1"
           >
             {SIZES.map(({ size, icon: Icon }) => (
               <button
@@ -116,7 +116,7 @@ export function CollapsibleChartCard({
                 className={cn(ICON_BUTTON_CLASS, chart.size === size && "text-foreground")}
                 onClick={() => onChangeSize(size)}
               >
-                <Icon className="size-4" />
+                <Icon className="size-3" />
               </button>
             ))}
           </div>
@@ -128,7 +128,7 @@ export function CollapsibleChartCard({
               onPointerDown={onGripPointerDown}
               onKeyDown={onGripKeyDown}
             >
-              <GripVerticalIcon className="size-4" />
+              <GripVerticalIcon className="size-3" />
             </button>
           ) : null}
           <DropdownMenu>
@@ -138,7 +138,7 @@ export function CollapsibleChartCard({
                 className={cn(ICON_BUTTON_CLASS, "data-[state=open]:text-foreground")}
                 aria-label={t("charts.actions", { title })}
               >
-                <EllipsisVerticalIcon className="size-4" />
+                <EllipsisVerticalIcon className="size-3" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

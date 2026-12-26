@@ -166,11 +166,12 @@ function CreateForm({ defaultDate, onDone }: CreateFormProps) {
 type CreateStatDialogProps = {
   /** Shows a text button instead of the icon button. */
   labeled?: boolean
+  compact?: boolean
   defaultDate?: string
   onCreated?: (created: Stat) => void
 }
 
-export function CreateStatDialog({ labeled, defaultDate, onCreated }: CreateStatDialogProps) {
+export function CreateStatDialog({ labeled, compact = false, defaultDate, onCreated }: CreateStatDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
@@ -187,7 +188,11 @@ export function CreateStatDialog({ labeled, defaultDate, onCreated }: CreateStat
             size="icon"
             aria-label={t("stats.create.button")}
             title={t("stats.create.button")}
-            className="bg-chart-2 text-[oklch(0.25_0.05_230)] hover:bg-chart-2/80"
+            className={
+              compact
+                ? "size-[30px] bg-chart-2 text-[oklch(0.25_0.05_230)] hover:bg-chart-2/80"
+                : "bg-chart-2 text-[oklch(0.25_0.05_230)] hover:bg-chart-2/80"
+            }
           >
             <PlusIcon />
           </Button>

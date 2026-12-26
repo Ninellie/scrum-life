@@ -36,9 +36,10 @@ export function MultiSelectFilter({ label, options, selected, onChange }: MultiS
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant="toolbar"
           size="sm"
-          className={cn("font-normal", selected.length > 0 && "border-primary/50 bg-primary/5")}
+          className="font-normal"
+          aria-pressed={selected.length > 0}
         >
           {label}
           {selected.length > 0 ? <Badge>{selected.length}</Badge> : null}

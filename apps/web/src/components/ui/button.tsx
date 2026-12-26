@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        toolbar:
+          "border-transparent bg-transparent text-muted-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_8%)] active:text-foreground active:not-aria-[haspopup]:translate-y-0 aria-expanded:bg-muted aria-expanded:text-foreground aria-pressed:bg-primary/10 aria-pressed:text-primary aria-pressed:hover:bg-primary/15 aria-pressed:hover:text-primary aria-pressed:active:bg-primary/20 dark:hover:bg-muted dark:aria-expanded:bg-muted",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
@@ -33,6 +35,18 @@ const buttonVariants = cva(
         "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      {
+        variant: "toolbar",
+        size: ["default", "xs", "sm", "lg"],
+        class: "rounded-xl",
+      },
+      {
+        variant: "toolbar",
+        size: ["icon", "icon-xs", "icon-sm", "icon-lg"],
+        class: "rounded-lg",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
