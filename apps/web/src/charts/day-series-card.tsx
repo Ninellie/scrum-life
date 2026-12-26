@@ -20,14 +20,31 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { shiftDate } from "@/stats/stat-time"
 
 const CHART_CONFIG: ChartConfig = {}
 const POINT_LABEL_CLASS = "text-xs tabular-nums"
 const POINT_LABEL_FILL = "color-mix(in oklch, var(--muted-foreground) 62%, white)"
 
-function formatTick(date: string, scale: XScale) {
-  const dotted = formatDateDotted(date)
-  return scale === "month" ? dotted.slice(3) : dotted.slice(0, 5)
+function formatDayMonth(date: string) {
+  return formatDateDotted(date).slice(0, 5)
+}
+
+function formatTick(date: string, scale: XScale, language: string) {
+  if (scale === "month") {
+    const label = new Intl.DateTimeFormat(language, {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${date}T00:00:00Z`))
+    return label.charAt(0).toLocaleUpperCase(language) + label.slice(1)
+  }
+
+  if (scale === "week") {
+    return `${formatDayMonth(date)} - ${formatDayMonth(shiftDate(date, 6))}`
+  }
+
+  return formatDayMonth(date)
 }
 
 type DaySeriesCardProps = {
@@ -89,9 +106,9 @@ export function DaySeriesCard({
         dataKey="date"
         tickLine={false}
         axisLine={false}
-        minTickGap={36}
+        minTickGap={scale === "day" ? 36 : 72}
         tickMargin={6}
-        tickFormatter={(date: string) => formatTick(date, scale)}
+        tickFormatter={(date: string) => formatTick(date, scale, i18n.language)}
       />
       <YAxis
         width={52}
