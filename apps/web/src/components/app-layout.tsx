@@ -16,7 +16,7 @@ export function AppLayout() {
     <>
       <NavMenu />
       <main className="flex h-svh flex-col pl-14 md:pl-20">
-        <header className="flex h-16 shrink-0 items-center justify-end border-b px-3 md:px-6">
+        <header className="flex h-16 shrink-0 items-center justify-end border-b bg-sidebar px-3 md:px-6">
           <HeaderActions showLogout inline />
         </header>
         <div

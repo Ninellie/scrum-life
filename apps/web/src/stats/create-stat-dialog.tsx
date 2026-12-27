@@ -190,8 +190,8 @@ export function CreateStatDialog({ labeled, compact = false, defaultDate, onCrea
             title={t("stats.create.button")}
             className={
               compact
-                ? "size-[30px] bg-chart-2 text-primary-strong hover:bg-chart-2/80"
-                : "bg-chart-2 text-primary-strong hover:bg-chart-2/80"
+                ? "size-[30px] bg-chart-2 text-background hover:bg-chart-2/80"
+                : "bg-chart-2 text-background hover:bg-chart-2/80"
             }
           >
             <PlusIcon />
