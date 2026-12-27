@@ -48,6 +48,10 @@ const CENTER_TEXT_MIN_SCALE = 0.45
 const CENTER_TEXT_STEP = 0.05
 
 function centerTextBase(size: ChartSize) {
+  if (size === "small") {
+    return { value: 12, label: 10 }
+  }
+
   if (size === "medium") {
     return { value: 16, label: 12 }
   }
@@ -76,7 +80,8 @@ function textWidth(node: HTMLSpanElement, text: string, fontSize: number) {
 }
 
 function DonutCenterText({
-  box,
+  width,
+  height,
   cx,
   cy,
   size,
@@ -84,42 +89,54 @@ function DonutCenterText({
   centerLabel,
   centerNegative,
 }: {
-  box: number
+  width: number
+  height: number
   cx: number
   cy: number
   size: ChartSize
   centerValue: string
-  centerLabel: string
+  centerLabel?: string
   centerNegative?: boolean
 }) {
   const valueRef = useRef<HTMLSpanElement>(null)
   const labelRef = useRef<HTMLSpanElement>(null)
   const [scale, setScale] = useState(1)
   const base = centerTextBase(size)
+  const showLabel = Boolean(centerLabel)
 
   useLayoutEffect(() => {
     const valueNode = valueRef.current
     const labelNode = labelRef.current
-    if (!valueNode || !labelNode) {
+    if (!valueNode || (showLabel && !labelNode)) {
       return
     }
 
     let next = 1
     const apply = (value: number) => {
       valueNode.style.fontSize = `${base.value * value}px`
-      labelNode.style.fontSize = `${base.label * value}px`
+      if (labelNode) {
+        labelNode.style.fontSize = `${base.label * value}px`
+      }
     }
 
     const clipped = (value: number) => {
-      if (box <= 0) {
+      if (width <= 0) {
         return false
       }
 
+      const available = Math.max(width - 4, 0)
       const valueTooWide = centerValue
         .split("\n")
-        .some((line) => textWidth(valueNode, line, base.value * value) > box + 1)
-      return (
-        valueTooWide || textWidth(labelNode, centerLabel, base.label * value) > box + 1
+        .some((line) => textWidth(valueNode, line, base.value * value) > available)
+      if (valueTooWide) {
+        return true
+      }
+
+      return Boolean(
+        showLabel &&
+          labelNode &&
+          centerLabel &&
+          textWidth(labelNode, centerLabel, base.label * value) > available
       )
     }
 
@@ -130,10 +147,15 @@ function DonutCenterText({
     }
 
     setScale(next)
-  }, [base.label, base.value, box, centerLabel, centerValue])
+  }, [base.label, base.value, centerLabel, centerValue, height, showLabel, width])
 
   return (
-    <foreignObject x={cx - box / 2} y={cy - box / 2} width={box} height={box}>
+    <foreignObject
+      x={cx - width / 2}
+      y={cy - height / 2}
+      width={width}
+      height={height}
+    >
       <div className="flex size-full flex-col items-center justify-center overflow-hidden px-0.5 text-center">
         <span
           ref={valueRef}
@@ -146,13 +168,15 @@ function DonutCenterText({
         >
           {centerValue}
         </span>
-        <span
-          ref={labelRef}
-          className="w-full shrink-0 whitespace-nowrap text-muted-foreground"
-          style={{ fontSize: `${base.label * scale}px` }}
-        >
-          {centerLabel}
-        </span>
+        {showLabel ? (
+          <span
+            ref={labelRef}
+            className="w-full shrink-0 whitespace-nowrap text-muted-foreground"
+            style={{ fontSize: `${base.label * scale}px` }}
+          >
+            {centerLabel}
+          </span>
+        ) : null}
       </div>
     </foreignObject>
   )
@@ -354,36 +378,41 @@ export function DonutCard({
                   />
                 ))
               )}
-              {preview ? null : (
-                <Label
-                  content={({ viewBox }) => {
-                    if (!viewBox || !("cx" in viewBox) || !("cy" in viewBox)) {
-                      return null
-                    }
+              <Label
+                content={({ viewBox }) => {
+                  if (!viewBox || !("cx" in viewBox) || !("cy" in viewBox)) {
+                    return null
+                  }
 
-                    const cx = viewBox.cx ?? 0
-                    const cy = viewBox.cy ?? 0
-                    const chartOuterRadius =
-                      "outerRadius" in viewBox && typeof viewBox.outerRadius === "number"
-                        ? viewBox.outerRadius
-                        : 0
-                    const hole = chartOuterRadius * (innerRadius / 80)
-                    const box = hole * Math.SQRT2 * 0.92
+                  const cx = viewBox.cx ?? 0
+                  const cy = viewBox.cy ?? 0
+                  const chartOuterRadius =
+                    "outerRadius" in viewBox && typeof viewBox.outerRadius === "number"
+                      ? viewBox.outerRadius
+                      : 0
+                  const chartInnerRadius =
+                    "innerRadius" in viewBox &&
+                    typeof viewBox.innerRadius === "number" &&
+                    viewBox.innerRadius > 0
+                      ? viewBox.innerRadius
+                      : chartOuterRadius * (innerRadius / outerRadius)
+                  const width = chartInnerRadius * 2 * 0.9
+                  const height = chartInnerRadius * Math.SQRT2 * 0.92
 
-                    return (
-                      <DonutCenterText
-                        box={box}
-                        cx={cx}
-                        cy={cy}
-                        size={size}
-                        centerValue={centerValue}
-                        centerLabel={centerLabel}
-                        centerNegative={centerNegative}
-                      />
-                    )
-                  }}
-                />
-              )}
+                  return (
+                    <DonutCenterText
+                      width={width}
+                      height={height}
+                      cx={cx}
+                      cy={cy}
+                      size={size}
+                      centerValue={centerValue}
+                      centerLabel={preview ? undefined : centerLabel}
+                      centerNegative={centerNegative}
+                    />
+                  )
+                }}
+              />
             </Pie>
           </PieChart>
         </ChartContainer>
