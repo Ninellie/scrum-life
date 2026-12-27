@@ -58,8 +58,8 @@ export function EventFace({
       style={{
         borderLeftColor: color,
         backgroundColor: selected
-          ? `color-mix(in oklab, ${color} 42%, var(--background))`
-          : `color-mix(in oklab, ${color} 24%, var(--background))`,
+          ? `color-mix(in oklab, ${color} 58%, var(--background))`
+          : `color-mix(in oklab, ${color} 40%, var(--background))`,
       }}
     >
       <span
