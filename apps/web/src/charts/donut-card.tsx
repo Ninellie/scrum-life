@@ -48,6 +48,7 @@ const CENTER_TEXT_MIN_SCALE = 0.45
 const CENTER_TEXT_STEP = 0.05
 const DONUT_HIT_PAD_MIN = 16
 const DONUT_HIT_PAD_RATIO = 1.6
+const DONUT_HOVER_HIGHLIGHT = "color-mix(in oklch, white 22%, transparent)"
 
 function donutHitPad(innerRadius: number, outerRadius: number) {
   return Math.max(DONUT_HIT_PAD_MIN, (outerRadius - innerRadius) * DONUT_HIT_PAD_RATIO)
@@ -60,6 +61,8 @@ function DonutSectorShape({
   outerRadius = 0,
   startAngle = 0,
   endAngle = 0,
+  isActive = false,
+  cornerRadius,
   ...props
 }: PieSectorShapeProps) {
   const pad = donutHitPad(innerRadius, outerRadius)
@@ -84,8 +87,23 @@ function DonutSectorShape({
         outerRadius={outerRadius}
         startAngle={startAngle}
         endAngle={endAngle}
+        cornerRadius={cornerRadius}
         pointerEvents="none"
       />
+      {isActive ? (
+        <Sector
+          cx={cx}
+          cy={cy}
+          innerRadius={innerRadius}
+          outerRadius={outerRadius}
+          startAngle={startAngle}
+          endAngle={endAngle}
+          cornerRadius={cornerRadius}
+          fill={DONUT_HOVER_HIGHLIGHT}
+          stroke="none"
+          pointerEvents="none"
+        />
+      ) : null}
     </g>
   )
 }
