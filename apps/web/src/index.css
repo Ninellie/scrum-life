@@ -248,7 +248,7 @@
 
 .chart-focus-active {
   opacity: 1;
-  transition: opacity 0.6s ease;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
