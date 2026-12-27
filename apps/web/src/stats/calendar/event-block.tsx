@@ -50,37 +50,28 @@ export function EventFace({
   return (
     <span
       className={cn(
-        "relative isolate flex size-full overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-xs leading-tight text-white transition-shadow",
+        "relative isolate flex size-full overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-xs leading-tight text-foreground transition-shadow",
         continuesBefore && "rounded-t-none",
         continuesAfter && "rounded-b-none",
         selected ? "ring-2 ring-primary" : "focus-visible:ring-2 focus-visible:ring-ring"
       )}
       style={{
         borderLeftColor: color,
-        backgroundColor: color,
+        backgroundColor: selected
+          ? `color-mix(in oklab, ${color} 42%, var(--background))`
+          : `color-mix(in oklab, ${color} 24%, var(--background))`,
       }}
     >
       <span
         className={cn(
-          "pointer-events-none absolute inset-0",
-          selected ? "bg-black/40" : "bg-black/60"
-        )}
-      />
-      <span
-        className={cn(
           "relative min-w-0",
-          selected ? "text-white" : "opacity-60",
+          selected ? "text-foreground" : "text-foreground/80",
           height >= TWO_LINES_PX ? "flex flex-col" : "truncate"
         )}
       >
         <span className="truncate font-medium">{label}</span>
         {height >= TWO_LINES_PX ? (
-          <span
-            className={cn(
-              "truncate text-[11px] tabular-nums",
-              selected ? "text-white" : "text-white/80"
-            )}
-          >
+          <span className="truncate text-[11px] text-muted-foreground tabular-nums">
             {interval}
           </span>
         ) : null}
