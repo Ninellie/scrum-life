@@ -89,12 +89,12 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-function tooltipCoversPointer(
+function tooltipFitsHorizontally(
   x: number,
-  pointerX: number,
-  width: number
+  width: number,
+  card: ReturnType<typeof boxInWrapper>
 ) {
-  return pointerX >= x && pointerX <= x + width
+  return x >= card.left + TOOLTIP_CARD_PAD && x + width <= card.right - TOOLTIP_CARD_PAD
 }
 
 function placeTooltip(
@@ -110,21 +110,15 @@ function placeTooltip(
     return { x: leftX, y }
   }
 
-  const minX = card.left + TOOLTIP_CARD_PAD
-  const maxX = card.right - TOOLTIP_CARD_PAD - size.width
-  const minY = card.top + TOOLTIP_CARD_PAD
-  const maxY = card.bottom - TOOLTIP_CARD_PAD - size.height
-  const leftFits = leftX >= minX
-  let x = clamp(leftFits ? leftX : rightX, minX, maxX)
+  const leftFits = tooltipFitsHorizontally(leftX, size.width, card)
+  const rightFits = tooltipFitsHorizontally(rightX, size.width, card)
+  const x = leftFits || !rightFits ? leftX : rightX
 
-  if (tooltipCoversPointer(x, pointer.x, size.width)) {
-    const alt = clamp(leftFits ? rightX : leftX, minX, maxX)
-    if (!tooltipCoversPointer(alt, pointer.x, size.width)) {
-      x = alt
-    }
-  }
-
-  y = clamp(y, minY, maxY)
+  y = clamp(
+    y,
+    card.top + TOOLTIP_CARD_PAD,
+    card.bottom - TOOLTIP_CARD_PAD - size.height
+  )
   return { x, y }
 }
 
