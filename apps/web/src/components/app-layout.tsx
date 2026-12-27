@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from "react-router"
 import { useTranslation } from "react-i18next"
 
+import { BrandEmblem } from "@/components/brand-emblem"
 import { HeaderActions } from "@/components/header-actions"
 import { NavMenu } from "@/components/nav-menu"
 import { Toaster } from "@/components/ui/sonner"
@@ -43,12 +44,17 @@ export function AppLayout() {
 
   return (
     <>
-      <NavMenu />
-      <main className="flex h-svh flex-col pl-14 md:pl-20">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b bg-sidebar px-3 md:px-6">
+      <header className="app-header fixed inset-x-0 top-0 z-20 flex h-16 overflow-visible">
+        <div className="flex w-14 shrink-0 items-center justify-center md:w-20">
+          <BrandEmblem to="/wallet" imgClassName="size-12 md:size-14" />
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 md:px-6">
           <PageTitle title={t(pageTitleKey(pathname))} />
           <HeaderActions showLogout inline />
-        </header>
+        </div>
+      </header>
+      <NavMenu />
+      <main className="flex h-svh flex-col pt-16 pl-14 md:pl-20">
         <div
           className={cn(
             "flex min-h-0 flex-1 flex-col",

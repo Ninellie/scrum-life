@@ -23,7 +23,7 @@ export function NavMenu() {
   const { t } = useTranslation()
 
   return (
-    <nav className="fixed inset-y-0 left-0 flex w-14 flex-col items-stretch gap-1 border-r bg-sidebar p-2 pt-[1.125rem] md:w-20 md:pt-4">
+    <nav className="fixed top-16 bottom-0 left-0 flex w-14 flex-col items-stretch gap-1 border-r bg-sidebar p-2 md:w-20">
       {NAV_ITEMS.map(({ to, labelKey, icon: Icon }) => (
         <Tooltip key={to}>
           <TooltipTrigger asChild>
