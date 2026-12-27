@@ -11,7 +11,7 @@ const toggleVariants = cva(
         default: "bg-transparent aria-pressed:bg-muted",
         outline: "border border-input bg-transparent hover:bg-muted aria-pressed:bg-muted",
         toolbar:
-          "border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_8%)] active:text-foreground aria-pressed:bg-primary/10 aria-pressed:text-primary aria-pressed:hover:bg-primary/15 aria-pressed:hover:text-primary aria-pressed:active:bg-primary/20 data-[state=on]:bg-primary/10 data-[state=on]:text-primary data-[state=on]:hover:bg-primary/15 data-[state=on]:hover:text-primary data-[state=on]:active:bg-primary/20",
+          "border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground active:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_8%)] active:text-foreground aria-pressed:bg-primary/20 aria-pressed:text-primary aria-pressed:hover:bg-primary/25 aria-pressed:hover:text-primary aria-pressed:active:bg-primary/30 data-[state=on]:bg-primary/20 data-[state=on]:text-primary data-[state=on]:hover:bg-primary/25 data-[state=on]:hover:text-primary data-[state=on]:active:bg-primary/30",
       },
       size: {
         default:

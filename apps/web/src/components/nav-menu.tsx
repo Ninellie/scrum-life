@@ -34,7 +34,7 @@ export function NavMenu() {
                 className={({ isActive }) =>
                   cn(
                     "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
-                    isActive && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"
+                    isActive && "bg-primary/20 text-primary hover:bg-primary/25 hover:text-primary"
                   )
                 }
               >
