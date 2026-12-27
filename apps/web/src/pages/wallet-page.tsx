@@ -5,7 +5,8 @@ import { toast } from "sonner"
 import { useCurrentUser } from "@/auth/use-auth"
 import { todayLocal } from "@/budget/budget-utils"
 import { useCategoryColor } from "@/budget/category-color"
-import { FilterBar } from "@/budget/filter-bar"
+import { CreateTransactionDialog } from "@/budget/create-transaction-dialog"
+import { FilterBar, WalletPageActions } from "@/budget/filter-bar"
 import {
   parseWalletFilters,
   type StoredWalletFilters,
@@ -147,31 +148,43 @@ export function WalletPage() {
           saveAction={
             <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
           }
+          pageActions={
+            <WalletPageActions
+              resolved={resolved}
+              exportDisabled={noSprint}
+              charts={charts}
+              onAddCharts={updateCharts}
+            />
+          }
+          createAction={<CreateTransactionDialog />}
         >
           <FilterBar
             filters={filters}
-            resolved={resolved}
             resolvedPeriod={resolvedPeriod.period}
             today={today}
             noSprint={noSprint}
-            exportDisabled={noSprint}
             onChange={(next) => persist(charts, next)}
-            charts={charts}
-            onAddCharts={updateCharts}
           />
         </ViewSwitcher>
       ) : (
-        <FilterBar
-          filters={filters}
-          resolved={resolved}
-          resolvedPeriod={resolvedPeriod.period}
-          today={today}
-          noSprint={noSprint}
-          exportDisabled={noSprint}
-          onChange={(next) => persist(charts, next)}
-          charts={charts}
-          onAddCharts={updateCharts}
-        />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-end gap-2">
+            <WalletPageActions
+              resolved={resolved}
+              exportDisabled={noSprint}
+              charts={charts}
+              onAddCharts={updateCharts}
+            />
+            <CreateTransactionDialog />
+          </div>
+          <FilterBar
+            filters={filters}
+            resolvedPeriod={resolvedPeriod.period}
+            today={today}
+            noSprint={noSprint}
+            onChange={(next) => persist(charts, next)}
+          />
+        </div>
       )}
       {noSprint ? null : (
         <ChartsPanel

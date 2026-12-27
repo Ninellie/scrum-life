@@ -18,7 +18,8 @@ import {
 } from "@/charts/use-page-preset"
 import { ViewSwitcher } from "@/charts/view-switcher"
 import { useResolvedPeriod } from "@/sprints/use-resolved-period"
-import { StatFilterBar } from "@/stats/stat-filter-bar"
+import { CreateStatDialog } from "@/stats/create-stat-dialog"
+import { StatFilterBar, StatPageActions } from "@/stats/stat-filter-bar"
 import {
   DEFAULT_STAT_FILTERS,
   parseStatFilters,
@@ -134,31 +135,43 @@ export function StatsMode() {
           saveAction={
             <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
           }
+          pageActions={
+            <StatPageActions
+              resolved={resolved}
+              exportDisabled={noSprint}
+              charts={charts}
+              onAddCharts={updateCharts}
+            />
+          }
+          createAction={<CreateStatDialog compact />}
         >
           <StatFilterBar
             filters={filters}
-            resolved={resolved}
             resolvedPeriod={resolvedPeriod.period}
             today={today}
             noSprint={noSprint}
-            exportDisabled={noSprint}
             onChange={(next) => persist(charts, next)}
-            charts={charts}
-            onAddCharts={updateCharts}
           />
         </ViewSwitcher>
       ) : (
-        <StatFilterBar
-          filters={filters}
-          resolved={resolved}
-          resolvedPeriod={resolvedPeriod.period}
-          today={today}
-          noSprint={noSprint}
-          exportDisabled={noSprint}
-          onChange={(next) => persist(charts, next)}
-          charts={charts}
-          onAddCharts={updateCharts}
-        />
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-end gap-2">
+            <StatPageActions
+              resolved={resolved}
+              exportDisabled={noSprint}
+              charts={charts}
+              onAddCharts={updateCharts}
+            />
+            <CreateStatDialog compact />
+          </div>
+          <StatFilterBar
+            filters={filters}
+            resolvedPeriod={resolvedPeriod.period}
+            today={today}
+            noSprint={noSprint}
+            onChange={(next) => persist(charts, next)}
+          />
+        </div>
       )}
       {noSprint ? null : (
         <ChartsPanel

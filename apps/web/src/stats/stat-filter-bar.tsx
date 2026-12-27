@@ -18,7 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { CreateStatDialog } from "@/stats/create-stat-dialog"
 import { DeleteAllStatsDialog } from "@/stats/delete-all-stats-dialog"
 import type { ResolvedStatFilters, StatFilters } from "@/stats/stat-filters"
 import { StatsCsvImportDialog } from "@/stats/stats-csv-import"
@@ -29,32 +28,29 @@ const UNCATEGORIZED_ID = "__uncategorized__"
 
 type StatFilterBarProps = {
   filters: StatFilters
-  resolved: ResolvedStatFilters
   resolvedPeriod: Period
   /** Local date (yyyy-MM-dd) that defines the current sprint. */
   today: string
   noSprint?: boolean
-  exportDisabled?: boolean
   onChange: (filters: StatFilters) => void
+}
+
+type StatPageActionsProps = {
+  resolved: ResolvedStatFilters
+  exportDisabled?: boolean
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
 }
 
 export function StatFilterBar({
   filters,
-  resolved,
   resolvedPeriod,
   today,
   noSprint = false,
-  exportDisabled = false,
   onChange,
-  charts,
-  onAddCharts,
 }: StatFilterBarProps) {
   const { t } = useTranslation()
   const categories = useStatCategories()
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [isImportOpen, setIsImportOpen] = useState(false)
 
   const categoryOptions = [
     {
@@ -71,14 +67,6 @@ export function StatFilterBar({
   const selected = filters.uncategorized
     ? [UNCATEGORIZED_ID, ...filters.categoryIds]
     : filters.categoryIds
-
-  async function handleExport(scope: "filtered" | "all") {
-    try {
-      await downloadStatsCsv(scope, resolved)
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : t("common.error"))
-    }
-  }
 
   function changePeriod(period: ViewPeriod) {
     onChange({ ...filters, period })
@@ -109,47 +97,68 @@ export function StatFilterBar({
           })
         }
       />
-      <div className="flex w-full items-center justify-end gap-2 md:ml-auto md:w-auto">
-        <AddChartButtons page="stats" charts={charts} onAdd={onAddCharts} />
-        <CreateStatDialog compact />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="toolbar"
-              size="icon"
-              className="size-[30px]"
-              aria-label={t("stats.more")}
-              title={t("stats.more")}
-            >
-              <EllipsisIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
-              <UploadIcon />
-              {t("stats.import.title")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={exportDisabled}
-              onSelect={() => void handleExport("filtered")}
-            >
-              <DownloadIcon />
-              {t("stats.export.filtered")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void handleExport("all")}>
-              <DownloadIcon />
-              {t("stats.export.all")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
-              <Trash2Icon />
-              {t("stats.deleteAll.menuItem")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+    </div>
+  )
+}
+
+export function StatPageActions({
+  resolved,
+  exportDisabled = false,
+  charts,
+  onAddCharts,
+}: StatPageActionsProps) {
+  const { t } = useTranslation()
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  async function handleExport(scope: "filtered" | "all") {
+    try {
+      await downloadStatsCsv(scope, resolved)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t("common.error"))
+    }
+  }
+
+  return (
+    <>
+      <AddChartButtons page="stats" charts={charts} onAdd={onAddCharts} />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="toolbar"
+            size="icon"
+            className="size-[30px]"
+            aria-label={t("stats.more")}
+            title={t("stats.more")}
+          >
+            <EllipsisIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
+            <UploadIcon />
+            {t("stats.import.title")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={exportDisabled}
+            onSelect={() => void handleExport("filtered")}
+          >
+            <DownloadIcon />
+            {t("stats.export.filtered")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void handleExport("all")}>
+            <DownloadIcon />
+            {t("stats.export.all")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
+            <Trash2Icon />
+            {t("stats.deleteAll.menuItem")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <StatsCsvImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
       <DeleteAllStatsDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
-    </div>
+    </>
   )
 }

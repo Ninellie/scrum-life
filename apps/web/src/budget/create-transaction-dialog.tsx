@@ -169,7 +169,7 @@ export function CreateTransactionDialog() {
         <Button
           size="icon"
           aria-label={t("budget.add")}
-          className="size-[30px] bg-chart-2 text-[oklch(0.25_0.05_230)] hover:bg-chart-2/80"
+          className="size-[30px] bg-chart-2 text-primary-strong hover:bg-chart-2/80"
         >
           <PlusIcon />
         </Button>

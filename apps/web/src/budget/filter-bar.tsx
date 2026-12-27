@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { useCategoryColor } from "@/budget/category-color"
-import { CreateTransactionDialog } from "@/budget/create-transaction-dialog"
 import { CsvImportDialog } from "@/budget/csv-import"
 import { DeleteAllTransactionsDialog } from "@/budget/delete-all-transactions-dialog"
 import type { KindFilter, Period, StoredWalletFilters, TransactionFilters } from "@/budget/filters"
@@ -43,33 +42,30 @@ const KIND_OPTIONS = [
 
 type FilterBarProps = {
   filters: StoredWalletFilters
-  resolved: TransactionFilters
   resolvedPeriod: Period
   today: string
   noSprint?: boolean
-  exportDisabled?: boolean
   onChange: (filters: StoredWalletFilters) => void
+}
+
+type WalletPageActionsProps = {
+  resolved: TransactionFilters
+  exportDisabled?: boolean
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
 }
 
 export function FilterBar({
   filters,
-  resolved,
   resolvedPeriod,
   today,
   noSprint = false,
-  exportDisabled = false,
   onChange,
-  charts,
-  onAddCharts,
 }: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
   const places = usePlaces()
   const categoryColor = useCategoryColor()
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
-  const [isImportOpen, setIsImportOpen] = useState(false)
 
   const categoryOptions = (categories.data ?? []).map(
     (category) => ({
@@ -84,14 +80,6 @@ export function FilterBar({
   }))
   const kindOption = KIND_OPTIONS.find((option) => option.value === filters.kind) ?? KIND_OPTIONS[0]
   const KindIcon = kindOption.icon
-
-  async function handleExport(scope: "filtered" | "all") {
-    try {
-      await downloadTransactionsCsv(scope, resolved)
-    } catch (caught) {
-      toast.error(caught instanceof Error ? caught.message : t("common.error"))
-    }
-  }
 
   function changePeriod(period: ViewPeriod) {
     onChange({ ...filters, period })
@@ -150,41 +138,62 @@ export function FilterBar({
         selected={filters.placeIds}
         onChange={(placeIds) => onChange({ ...filters, placeIds })}
       />
-      <div className="flex w-full items-center justify-end gap-2 md:ml-auto md:w-auto">
-        <AddChartButtons page="wallet" charts={charts} onAdd={onAddCharts} />
-        <CreateTransactionDialog />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="toolbar" size="icon" className="size-[30px]" aria-label={t("budget.moreActions")}>
-              <EllipsisIcon />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
-              <UploadIcon />
-              {t("budget.import.title")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={exportDisabled}
-              onSelect={() => void handleExport("filtered")}
-            >
-              <DownloadIcon />
-              {t("budget.export.filtered")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void handleExport("all")}>
-              <DownloadIcon />
-              {t("budget.export.all")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
-              <Trash2Icon />
-              {t("budget.deleteAll.menuItem")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+    </div>
+  )
+}
+
+export function WalletPageActions({
+  resolved,
+  exportDisabled = false,
+  charts,
+  onAddCharts,
+}: WalletPageActionsProps) {
+  const { t } = useTranslation()
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  async function handleExport(scope: "filtered" | "all") {
+    try {
+      await downloadTransactionsCsv(scope, resolved)
+    } catch (caught) {
+      toast.error(caught instanceof Error ? caught.message : t("common.error"))
+    }
+  }
+
+  return (
+    <>
+      <AddChartButtons page="wallet" charts={charts} onAdd={onAddCharts} />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="toolbar" size="icon" className="size-[30px]" aria-label={t("budget.moreActions")}>
+            <EllipsisIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          <DropdownMenuItem onSelect={() => setIsImportOpen(true)}>
+            <UploadIcon />
+            {t("budget.import.title")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={exportDisabled}
+            onSelect={() => void handleExport("filtered")}
+          >
+            <DownloadIcon />
+            {t("budget.export.filtered")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void handleExport("all")}>
+            <DownloadIcon />
+            {t("budget.export.all")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
+            <Trash2Icon />
+            {t("budget.deleteAll.menuItem")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <CsvImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} />
       <DeleteAllTransactionsDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
-    </div>
+    </>
   )
 }
