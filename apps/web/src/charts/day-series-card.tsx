@@ -162,7 +162,10 @@ export function DaySeriesCard({
     )
   }
 
-  const axes = preview ? null : (
+  const lineAxisScale = chartType === "line" ? "band" : undefined
+  const axes = preview ? (
+    chartType === "line" ? <XAxis dataKey="date" hide scale="band" /> : null
+  ) : (
     <>
       <CartesianGrid vertical={false} />
       <XAxis
@@ -171,6 +174,7 @@ export function DaySeriesCard({
         axisLine={false}
         minTickGap={scale === "day" ? 36 : 72}
         tickMargin={6}
+        scale={lineAxisScale}
         tickFormatter={(date: string) => formatTick(date, scale, i18n.language)}
       />
       <YAxis
