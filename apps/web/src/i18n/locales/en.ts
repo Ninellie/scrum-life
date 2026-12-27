@@ -247,7 +247,6 @@ export const en = {
       deleteDescription: "The view “{{name}}” will be deleted.",
       name: "Name",
       lastView: "The last view cannot be deleted.",
-      saveChanges: "Save changes",
     },
     type: {
       line: "Line",

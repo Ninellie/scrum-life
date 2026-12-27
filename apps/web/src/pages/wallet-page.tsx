@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 
 import { useCurrentUser } from "@/auth/use-auth"
 import { todayLocal } from "@/budget/budget-utils"
@@ -17,13 +16,12 @@ import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/b
 import type { WalletChartContext } from "@/charts/catalog-wallet"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
-import { SaveViewButton } from "@/charts/save-view-button"
 import type { ChartCurve, ChartPresetItem, ChartSize, XScale } from "@/charts/types"
 import {
   activeViewOf,
   normalizeCharts,
+  useAutoSaveView,
   usePagePreset,
-  useSaveView,
   useViewDraft,
 } from "@/charts/use-page-preset"
 import { ViewSwitcher } from "@/charts/view-switcher"
@@ -51,8 +49,7 @@ export function WalletPage() {
   const savedCharts = normalizeCharts(activeView?.charts)
   const savedFilters = parseWalletFilters(activeView?.filters) ?? DEFAULT_WALLET_FILTERS
   const draft = useViewDraft(activeView?.id, savedCharts, savedFilters)
-  const saveView = useSaveView(userId, "wallet", activeView?.id, activeView?.name ?? undefined)
-  const [saving, setSaving] = useState(false)
+  const autoSave = useAutoSaveView(userId, "wallet", activeView?.id, activeView?.name ?? undefined)
   const charts = draft.charts
   const storedFilters = draft.filters
 
@@ -109,27 +106,13 @@ export function WalletPage() {
   )
 
   function persist(nextCharts: ChartPresetItem[], nextFilters: StoredWalletFilters) {
-    draft.update({ charts: nextCharts, filters: nextFilters })
+    const snapshot = { charts: nextCharts, filters: nextFilters }
+    draft.update(snapshot)
+    autoSave(snapshot)
   }
 
   function updateCharts(next: ChartPresetItem[]) {
     persist(next, storedFilters)
-  }
-
-  async function saveChanges() {
-    if (saving) {
-      return
-    }
-
-    setSaving(true)
-    try {
-      await saveView({ charts, filters: storedFilters })
-      draft.reset()
-    } catch {
-      toast.error(t("charts.saveFailed"))
-    } finally {
-      setSaving(false)
-    }
   }
 
   return (
@@ -144,9 +127,6 @@ export function WalletPage() {
           page="wallet"
           data={presetQuery.data}
           snapshot={{ charts, filters: storedFilters }}
-          saveAction={
-            <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
-          }
           pageActions={
             <WalletPageActions
               resolved={resolved}

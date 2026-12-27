@@ -255,7 +255,6 @@ export const ru = {
       deleteDescription: "Вид «{{name}}» будет удалён.",
       name: "Название",
       lastView: "Последний вид удалить нельзя.",
-      saveChanges: "Сохранить изменения",
     },
     type: {
       line: "Линейный",

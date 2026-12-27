@@ -33,7 +33,6 @@ type ViewSwitcherProps = {
   page: PresetPage
   data: PageViewsDto
   snapshot: PagePresetSnapshot
-  saveAction?: ReactNode
   pageActions?: ReactNode
   createAction?: ReactNode
   children?: ReactNode
@@ -56,7 +55,6 @@ export function ViewSwitcher({
   page,
   data,
   snapshot,
-  saveAction,
   pageActions,
   createAction,
   children,
@@ -166,8 +164,8 @@ export function ViewSwitcher({
           params: { path: { page, id: active.id } },
           body: {
             name: trimmed,
-            charts: active.charts ?? [],
-            filters: active.filters ?? {},
+            charts: snapshot.charts,
+            filters: snapshot.filters,
           },
         })
       )
@@ -268,7 +266,6 @@ export function ViewSwitcher({
           </Button>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {saveAction}
           {pageActions}
           <Popover open={settingsOpen} onOpenChange={openSettings}>
             <PopoverTrigger asChild>

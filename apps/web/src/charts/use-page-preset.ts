@@ -1,5 +1,7 @@
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import { unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
@@ -95,13 +97,6 @@ export function activeViewOf(data: PageViewsDto | undefined): PageViewDto | unde
   return views.find((view) => view.id === data?.activeViewId) ?? views[0]
 }
 
-export function snapshotsEqual(left: PagePresetSnapshot, right: PagePresetSnapshot) {
-  return (
-    JSON.stringify(left.charts) === JSON.stringify(right.charts) &&
-    JSON.stringify(left.filters) === JSON.stringify(right.filters)
-  )
-}
-
 async function putView(
   page: PresetPage,
   viewId: string,
@@ -157,7 +152,7 @@ export function usePagePreset(userId: string | undefined, page: PresetPage) {
   })
 }
 
-/** Local draft of the active view. Unsaved changes stay in memory until save. */
+/** Local draft of the active view. Changes stay visible while they are saved. */
 export function useViewDraft<TFilters>(
   viewId: string | undefined,
   savedCharts: ChartPresetItem[],
@@ -176,7 +171,6 @@ export function useViewDraft<TFilters>(
   const saved = { charts: savedCharts, filters: savedFilters }
   const current =
     viewId && draft?.viewId === viewId ? { charts: draft.charts, filters: draft.filters } : saved
-  const dirty = Boolean(viewId) && !snapshotsEqual(current, saved)
 
   const update = useCallback(
     (next: PagePresetSnapshot<TFilters>) => {
@@ -189,11 +183,7 @@ export function useViewDraft<TFilters>(
     [viewId]
   )
 
-  const reset = useCallback(() => {
-    setDraft(null)
-  }, [])
-
-  return { charts: current.charts, filters: current.filters, dirty, update, reset }
+  return { charts: current.charts, filters: current.filters, update }
 }
 
 export function useSaveView(
@@ -203,15 +193,60 @@ export function useSaveView(
   viewName: string | undefined
 ) {
   const queryClient = useQueryClient()
+  const viewNameRef = useRef(viewName)
+  viewNameRef.current = viewName
 
   return useCallback(
     async (snapshot: PagePresetSnapshot) => {
-      if (!userId || !viewId || viewName === undefined) {
+      const name = viewNameRef.current
+      if (!userId || !viewId || name === undefined) {
         return
       }
 
-      await saveView(userId, page, viewId, viewName, snapshot, queryClient)
+      await saveView(userId, page, viewId, name, snapshot, queryClient)
     },
-    [page, queryClient, userId, viewId, viewName]
+    [page, queryClient, userId, viewId]
+  )
+}
+
+export function useAutoSaveView(
+  userId: string | undefined,
+  page: PresetPage,
+  viewId: string | undefined,
+  viewName: string | undefined
+) {
+  const { t } = useTranslation()
+  const saveView = useSaveView(userId, page, viewId, viewName)
+  const inFlight = useRef(false)
+  const queued = useRef<{
+    save: (snapshot: PagePresetSnapshot) => Promise<void>
+    snapshot: PagePresetSnapshot
+  } | null>(null)
+
+  return useCallback(
+    (snapshot: PagePresetSnapshot) => {
+      queued.current = { save: saveView, snapshot }
+      if (inFlight.current) {
+        return
+      }
+
+      inFlight.current = true
+      void (async () => {
+        try {
+          while (queued.current) {
+            const next = queued.current
+            queued.current = null
+            try {
+              await next.save(next.snapshot)
+            } catch {
+              toast.error(t("charts.saveFailed"))
+            }
+          }
+        } finally {
+          inFlight.current = false
+        }
+      })()
+    },
+    [saveView, t]
   )
 }

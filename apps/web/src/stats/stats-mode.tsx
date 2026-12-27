@@ -1,19 +1,17 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 
 import { useCurrentUser } from "@/auth/use-auth"
 import { todayLocal } from "@/budget/budget-utils"
 import type { StatsChartContext } from "@/charts/catalog-stats"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
-import { SaveViewButton } from "@/charts/save-view-button"
 import type { ChartCurve, ChartPresetItem, ChartSize, ChartSplit, XScale } from "@/charts/types"
 import {
   activeViewOf,
   normalizeCharts,
+  useAutoSaveView,
   usePagePreset,
-  useSaveView,
   useViewDraft,
 } from "@/charts/use-page-preset"
 import { ViewSwitcher } from "@/charts/view-switcher"
@@ -44,29 +42,14 @@ export function StatsMode() {
   const savedCharts = normalizeCharts(activeView?.charts)
   const savedFilters = parseStatFilters(activeView?.filters) ?? DEFAULT_STAT_FILTERS
   const draft = useViewDraft(activeView?.id, savedCharts, savedFilters)
-  const saveView = useSaveView(userId, "stats", activeView?.id, activeView?.name ?? undefined)
-  const [saving, setSaving] = useState(false)
+  const autoSave = useAutoSaveView(userId, "stats", activeView?.id, activeView?.name ?? undefined)
   const charts = draft.charts
   const storedFilters = draft.filters
 
   function persist(nextCharts: ChartPresetItem[], nextFilters: StatFilters) {
-    draft.update({ charts: nextCharts, filters: nextFilters })
-  }
-
-  async function saveChanges() {
-    if (saving) {
-      return
-    }
-
-    setSaving(true)
-    try {
-      await saveView({ charts, filters: storedFilters })
-      draft.reset()
-    } catch {
-      toast.error(t("charts.saveFailed"))
-    } finally {
-      setSaving(false)
-    }
+    const snapshot = { charts: nextCharts, filters: nextFilters }
+    draft.update(snapshot)
+    autoSave(snapshot)
   }
 
   const filters = useMemo<StatFilters>(() => {
@@ -132,9 +115,6 @@ export function StatsMode() {
           page="stats"
           data={presetQuery.data}
           snapshot={{ charts, filters: storedFilters }}
-          saveAction={
-            <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
-          }
           pageActions={
             <StatPageActions
               resolved={resolved}
