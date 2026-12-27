@@ -261,12 +261,8 @@ export function DaySeriesCard({
                   stroke={line.color}
                   strokeWidth={2}
                   className={focusClass}
-                  dot={
-                    showPointValues
-                      ? { r: 3, strokeWidth: 0, fill: line.color, className: focusClass }
-                      : false
-                  }
-                  activeDot={{ className: focusClass }}
+                  dot={false}
+                  activeDot={{ r: 3, strokeWidth: 0, fill: line.color, className: focusClass }}
                   isAnimationActive={false}
                 >
                   {showPointValues ? (
@@ -288,7 +284,8 @@ export function DaySeriesCard({
               dataKey="total"
               stroke="var(--primary)"
               strokeWidth={2}
-              dot={showPointValues ? { r: 3, strokeWidth: 0, fill: "var(--primary)" } : false}
+              dot={false}
+              activeDot={{ r: 3, strokeWidth: 0, fill: "var(--primary)" }}
               isAnimationActive={false}
             >
               {showPointValues ? (
