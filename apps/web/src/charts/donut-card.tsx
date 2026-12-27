@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Cell, Label, Pie, PieChart } from "recharts"
+import { Cell, Label, Pie, PieChart, Sector, type PieSectorShapeProps } from "recharts"
 
 import { ChartLegendList } from "@/charts/chart-legend"
 import type { ChartSize, SliceDatum } from "@/charts/types"
@@ -46,6 +46,49 @@ type DonutCardProps = {
 
 const CENTER_TEXT_MIN_SCALE = 0.45
 const CENTER_TEXT_STEP = 0.05
+const DONUT_HIT_PAD_MIN = 16
+const DONUT_HIT_PAD_RATIO = 1.6
+
+function donutHitPad(innerRadius: number, outerRadius: number) {
+  return Math.max(DONUT_HIT_PAD_MIN, (outerRadius - innerRadius) * DONUT_HIT_PAD_RATIO)
+}
+
+function DonutSectorShape({
+  cx = 0,
+  cy = 0,
+  innerRadius = 0,
+  outerRadius = 0,
+  startAngle = 0,
+  endAngle = 0,
+  ...props
+}: PieSectorShapeProps) {
+  const pad = donutHitPad(innerRadius, outerRadius)
+
+  return (
+    <g>
+      <Sector
+        cx={cx}
+        cy={cy}
+        innerRadius={Math.max(0, innerRadius - pad)}
+        outerRadius={outerRadius + pad}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        fill="transparent"
+        stroke="none"
+      />
+      <Sector
+        {...props}
+        cx={cx}
+        cy={cy}
+        innerRadius={innerRadius}
+        outerRadius={outerRadius}
+        startAngle={startAngle}
+        endAngle={endAngle}
+        pointerEvents="none"
+      />
+    </g>
+  )
+}
 
 function centerTextBase(size: ChartSize) {
   if (size === "small") {
@@ -155,6 +198,7 @@ function DonutCenterText({
       y={cy - height / 2}
       width={width}
       height={height}
+      pointerEvents="none"
     >
       <div className="flex size-full flex-col items-center justify-center overflow-hidden px-0.5 text-center">
         <span
@@ -259,6 +303,7 @@ export function DonutCard({
         points={points.map((point) => `${point.x},${point.y}`).join(" ")}
         fill="none"
         stroke="var(--border)"
+        pointerEvents="none"
       />
     )
   }
@@ -284,6 +329,7 @@ export function DonutCard({
         y={y}
         textAnchor={textAnchor}
         dominantBaseline="central"
+        pointerEvents="none"
         className="fill-muted-foreground text-[10px] tabular-nums"
       >
         {secondLine ? (
@@ -361,6 +407,7 @@ export function DonutCard({
               strokeWidth={2}
               stroke="var(--card)"
               isAnimationActive={false}
+              shape={DonutSectorShape}
               label={preview || isEmpty ? false : (props) => renderLabel(props as unknown as LabelProps)}
               labelLine={
                 preview || isEmpty
