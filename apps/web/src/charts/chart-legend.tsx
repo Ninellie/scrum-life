@@ -1,3 +1,5 @@
+import { cn } from "cn"
+
 import { NEUTRAL_COLOR } from "@/lib/category-colors"
 
 const HATCH_STYLE = {
@@ -12,11 +14,31 @@ export type ChartLegendItem = {
   hatched?: boolean
 }
 
-export function ChartLegendList({ items }: { items: ChartLegendItem[] }) {
+export function chartFocusClass(focusedId: string | null, seriesId: string) {
+  return cn(
+    "chart-focus-target",
+    focusedId != null && focusedId === seriesId && "chart-focus-active"
+  )
+}
+
+export function ChartLegendList({
+  items,
+  onHoverChange,
+}: {
+  items: ChartLegendItem[]
+  onHoverChange?: (id: string | null) => void
+}) {
   return (
-    <ul className="flex h-full min-h-0 w-40 shrink-0 flex-col gap-1 overflow-y-auto py-1 pr-2 text-sm">
+    <ul
+      className="flex h-full min-h-0 w-40 shrink-0 flex-col gap-1 overflow-y-auto py-1 pr-2 text-sm"
+      onMouseLeave={() => onHoverChange?.(null)}
+    >
       {items.map((item) => (
-        <li key={item.id} className="flex h-6 min-w-0 items-center gap-2">
+        <li
+          key={item.id}
+          className="flex h-6 w-full min-w-0 items-center gap-2"
+          onMouseEnter={() => onHoverChange?.(item.id)}
+        >
           <span
             className="size-2.5 shrink-0 rounded-full"
             style={{

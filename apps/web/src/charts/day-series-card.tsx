@@ -16,10 +16,12 @@ import {
   YAxis,
   ZIndexLayer,
 } from "recharts"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { cn } from "cn"
 
 import { formatDateDotted } from "@/budget/budget-utils"
-import { ChartLegendList } from "@/charts/chart-legend"
+import { ChartLegendList, chartFocusClass } from "@/charts/chart-legend"
 import type { ChartCurve, SeriesLine, SeriesPoint, XScale } from "@/charts/types"
 import {
   ChartContainer,
@@ -141,10 +143,13 @@ export function DaySeriesCard({
   format,
 }: DaySeriesCardProps) {
   const { i18n, t } = useTranslation()
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const preview = size === "preview"
   const split = Boolean(lines && lines.length > 0)
   const showPointValues = showValues
   const data = seriesData(points, split ? lines : undefined)
+  const focusedId =
+    hoveredId != null && lines?.some((line) => line.id === hoveredId) ? hoveredId : null
   const config: ChartConfig = split
     ? Object.fromEntries(lines!.map((line) => [line.id, { label: line.name, color: line.color }]))
     : CHART_CONFIG
@@ -244,29 +249,39 @@ export function DaySeriesCard({
           {tooltip}
           <ReferenceLine y={0} stroke="var(--border)" />
           {split ? (
-            lines!.map((line) => (
-              <Line
-                key={line.id}
-                type={curve}
-                dataKey={line.id}
-                name={line.name}
-                stroke={line.color}
-                strokeWidth={2}
-                dot={showPointValues ? { r: 3, strokeWidth: 0, fill: line.color } : false}
-                isAnimationActive={false}
-              >
-                {showPointValues ? (
-                  <LabelList
-                    dataKey={line.id}
-                    position="top"
-                    offset={11}
-                    formatter={(value) => format(Number(value))}
-                    fill={POINT_LABEL_FILL}
-                    className={POINT_LABEL_CLASS}
-                  />
-                ) : null}
-              </Line>
-            ))
+            lines!.map((line) => {
+              const focusClass = chartFocusClass(focusedId, line.id)
+
+              return (
+                <Line
+                  key={line.id}
+                  type={curve}
+                  dataKey={line.id}
+                  name={line.name}
+                  stroke={line.color}
+                  strokeWidth={2}
+                  className={focusClass}
+                  dot={
+                    showPointValues
+                      ? { r: 3, strokeWidth: 0, fill: line.color, className: focusClass }
+                      : false
+                  }
+                  activeDot={{ className: focusClass }}
+                  isAnimationActive={false}
+                >
+                  {showPointValues ? (
+                    <LabelList
+                      dataKey={line.id}
+                      position="top"
+                      offset={11}
+                      formatter={(value) => format(Number(value))}
+                      fill={POINT_LABEL_FILL}
+                      className={cn(POINT_LABEL_CLASS, focusClass)}
+                    />
+                  ) : null}
+                </Line>
+              )
+            })
           ) : (
             <Line
               type={curve}
@@ -299,8 +314,8 @@ export function DaySeriesCard({
 
   return (
     <div className="flex size-full min-h-0 min-w-0 gap-3">
-      <div className="min-h-0 min-w-0 flex-1">{chart}</div>
-      <ChartLegendList items={lines!} />
+      <div className={cn("chart-focus-root min-h-0 min-w-0 flex-1", focusedId && "chart-focus-on")}>{chart}</div>
+      <ChartLegendList items={lines!} onHoverChange={setHoveredId} />
     </div>
   )
 }

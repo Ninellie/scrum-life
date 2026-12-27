@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Cell, Label, Pie, PieChart, Sector, type PieSectorShapeProps } from "recharts"
-
 import { ChartLegendList } from "@/charts/chart-legend"
 import type { ChartSize, SliceDatum } from "@/charts/types"
 import {
@@ -52,6 +51,40 @@ const DONUT_HOVER_HIGHLIGHT = "color-mix(in oklch, white 22%, transparent)"
 
 function donutHitPad(innerRadius: number, outerRadius: number) {
   return Math.max(DONUT_HIT_PAD_MIN, (outerRadius - innerRadius) * DONUT_HIT_PAD_RATIO)
+}
+
+function applyDonutFocus(root: HTMLElement | null, focusedId: string | null) {
+  if (!root) {
+    return
+  }
+
+  root.classList.toggle("chart-focus-on", focusedId != null)
+
+  for (const node of root.querySelectorAll<SVGElement>("[data-slice-id]")) {
+    const active = focusedId != null && node.dataset.sliceId === focusedId
+    node.classList.add("chart-focus-target")
+    node.classList.toggle("chart-focus-active", active)
+    node.classList.remove("chart-focus-dimmed")
+  }
+}
+
+function stampDonutSliceIds(root: HTMLElement | null, slices: PreparedSlice[]) {
+  if (!root) {
+    return
+  }
+
+  const sectors = root.querySelectorAll<SVGGElement>(".recharts-pie-sector")
+  slices.forEach((slice, index) => {
+    const sector = sectors[index]
+    if (!sector) {
+      return
+    }
+
+    for (const path of sector.querySelectorAll<SVGPathElement>("path")) {
+      path.dataset.sliceId = slice.id
+      path.classList.add("chart-focus-target")
+    }
+  })
 }
 
 function DonutSectorShape({
@@ -283,6 +316,9 @@ export function DonutCard({
   formatLabel,
 }: DonutCardProps) {
   const { i18n, t } = useTranslation()
+  const chartRef = useRef<HTMLDivElement>(null)
+  const focusedIdRef = useRef<string | null>(null)
+  const preparedRef = useRef<PreparedSlice[]>([])
   const hatchPrefix = useId().replace(/:/g, "")
   const preview = size === "small"
   const radiusScale = size === "large" ? 0.884736 : 1
@@ -294,6 +330,8 @@ export function DonutCard({
   })
 
   const prepared = groupSlices(slices, t("budget.chart.other"))
+  preparedRef.current = prepared
+  const sliceKey = prepared.map((slice) => slice.id).join("|")
   const isEmpty = prepared.length === 0
   const sliceTotal = prepared.reduce((sum, slice) => sum + slice.weight, 0)
   const labelledIds = new Set(
@@ -306,6 +344,30 @@ export function DonutCard({
           .map((slice) => slice.id)
   )
   const hatched = prepared.filter((slice) => slice.hatched)
+
+  function handleLegendHover(id: string | null) {
+    focusedIdRef.current = id
+    const root = chartRef.current
+    stampDonutSliceIds(root, prepared)
+    applyDonutFocus(root, id)
+  }
+
+  useLayoutEffect(() => {
+    const root = chartRef.current
+    if (!root) {
+      return
+    }
+
+    const sync = () => {
+      stampDonutSliceIds(root, preparedRef.current)
+      applyDonutFocus(root, focusedIdRef.current)
+    }
+
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(root, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [sliceKey])
 
   function hatchId(id: string) {
     return `${hatchPrefix}-${id}`
@@ -322,6 +384,8 @@ export function DonutCard({
         fill="none"
         stroke="var(--border)"
         pointerEvents="none"
+        data-slice-id={id}
+        className="chart-focus-target"
       />
     )
   }
@@ -348,7 +412,8 @@ export function DonutCard({
         textAnchor={textAnchor}
         dominantBaseline="central"
         pointerEvents="none"
-        className="fill-muted-foreground text-[10px] tabular-nums"
+        data-slice-id={id}
+        className="fill-muted-foreground text-[10px] tabular-nums chart-focus-target"
       >
         {secondLine ? (
           <>
@@ -368,7 +433,7 @@ export function DonutCard({
 
   return (
     <div className="flex size-full min-h-0 min-w-0">
-      <div className="min-h-0 min-w-0 flex-1">
+      <div ref={chartRef} className="chart-focus-root min-h-0 min-w-0 flex-1">
         <ChartContainer config={CHART_CONFIG} className="aspect-auto size-full">
           <PieChart>
             <defs>
@@ -482,7 +547,7 @@ export function DonutCard({
           </PieChart>
         </ChartContainer>
       </div>
-      {preview ? null : <ChartLegendList items={prepared} />}
+      {preview ? null : <ChartLegendList items={prepared} onHoverChange={handleLegendHover} />}
     </div>
   )
 }
