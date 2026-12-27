@@ -2,12 +2,19 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  DefaultZIndexes,
   LabelList,
   Line,
   LineChart,
+  Rectangle,
   ReferenceLine,
+  useActiveTooltipCoordinate,
+  usePlotArea,
+  useXAxisDomain,
+  useXAxisScale,
   XAxis,
   YAxis,
+  ZIndexLayer,
 } from "recharts"
 import { useTranslation } from "react-i18next"
 
@@ -56,6 +63,57 @@ type DaySeriesCardProps = {
   curve?: ChartCurve
   showValues?: boolean
   format: (value: number) => string
+}
+
+function categoryBandSize(
+  domain: ReturnType<typeof useXAxisDomain>,
+  scale: ReturnType<typeof useXAxisScale>,
+) {
+  if (!scale || !domain || domain.length < 2) {
+    return 0
+  }
+
+  let previous: number | undefined
+  let band = Number.POSITIVE_INFINITY
+  for (const value of domain) {
+    const coordinate = scale(value)
+    if (coordinate == null) {
+      continue
+    }
+    if (previous != null) {
+      band = Math.min(band, Math.abs(coordinate - previous))
+    }
+    previous = coordinate
+  }
+
+  return Number.isFinite(band) ? band : 0
+}
+
+function LineChartBandCursor({ className }: { className?: string }) {
+  const coordinate = useActiveTooltipCoordinate()
+  const plotArea = usePlotArea()
+  const domain = useXAxisDomain()
+  const scale = useXAxisScale()
+
+  if (!coordinate || !plotArea) {
+    return null
+  }
+
+  const band = categoryBandSize(domain, scale) || plotArea.width
+
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.cursorRectangle}>
+      <Rectangle
+        className={className}
+        x={coordinate.x - band / 2}
+        y={plotArea.y + 0.5}
+        width={band}
+        height={plotArea.height - 1}
+        stroke="none"
+        pointerEvents="none"
+      />
+    </ZIndexLayer>
+  )
 }
 
 function seriesData(points: SeriesPoint[], lines: SeriesLine[] | undefined) {
@@ -123,6 +181,7 @@ export function DaySeriesCard({
 
   const tooltip = (
     <ChartTooltip
+      cursor={chartType === "line" ? <LineChartBandCursor /> : undefined}
       content={
         <ChartTooltipContent
           hideIndicator
