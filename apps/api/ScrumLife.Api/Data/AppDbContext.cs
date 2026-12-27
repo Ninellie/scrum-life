@@ -200,11 +200,11 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
                 table.HasCheckConstraint("ck_page_views_page", "page in ('stats', 'wallet')"));
             view.HasKey(v => v.Id);
             view.Property(v => v.Page).HasMaxLength(16);
-            view.Property(v => v.Name).HasMaxLength(64).IsRequired();
+            view.Property(v => v.Name).HasMaxLength(32).IsRequired();
             view.Property(v => v.ChartsJson).HasColumnName("charts").HasColumnType("jsonb");
             view.Property(v => v.FiltersJson).HasColumnName("filters").HasColumnType("jsonb");
             view.HasOne<AppUser>().WithMany().HasForeignKey(v => v.UserId).OnDelete(DeleteBehavior.Cascade);
-            view.HasIndex(v => new { v.UserId, v.Page, v.Name }).IsUnique();
+            view.HasIndex(v => new { v.UserId, v.Page });
             view.HasQueryFilter(v => CurrentUserIsAdmin || v.UserId == CurrentUserId);
         });
     }

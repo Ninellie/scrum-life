@@ -138,6 +138,41 @@ export function WalletPage() {
       {resolvedPeriod.status === "error" ? (
         <p className="text-sm text-destructive">{t("common.error")}</p>
       ) : null}
+      {userId && presetQuery.data ? (
+        <ViewSwitcher
+          userId={userId}
+          page="wallet"
+          data={presetQuery.data}
+          snapshot={{ charts, filters: storedFilters }}
+          saveAction={
+            <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
+          }
+        >
+          <FilterBar
+            filters={filters}
+            resolved={resolved}
+            resolvedPeriod={resolvedPeriod.period}
+            today={today}
+            noSprint={noSprint}
+            exportDisabled={noSprint}
+            onChange={(next) => persist(charts, next)}
+            charts={charts}
+            onAddCharts={updateCharts}
+          />
+        </ViewSwitcher>
+      ) : (
+        <FilterBar
+          filters={filters}
+          resolved={resolved}
+          resolvedPeriod={resolvedPeriod.period}
+          today={today}
+          noSprint={noSprint}
+          exportDisabled={noSprint}
+          onChange={(next) => persist(charts, next)}
+          charts={charts}
+          onAddCharts={updateCharts}
+        />
+      )}
       {noSprint ? null : (
         <ChartsPanel
           page="wallet"
@@ -161,30 +196,6 @@ export function WalletPage() {
           }
         />
       )}
-      <FilterBar
-        filters={filters}
-        resolved={resolved}
-        resolvedPeriod={resolvedPeriod.period}
-        today={today}
-        noSprint={noSprint}
-        exportDisabled={noSprint}
-        onChange={(next) => persist(charts, next)}
-        charts={charts}
-        onAddCharts={updateCharts}
-        viewSwitcher={
-          userId && presetQuery.data ? (
-            <>
-              <ViewSwitcher
-                userId={userId}
-                page="wallet"
-                data={presetQuery.data}
-                snapshot={{ charts, filters: storedFilters }}
-              />
-              <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
-            </>
-          ) : null
-        }
-      />
       <TransactionsTable
         rows={noSprint ? NO_ITEMS : (transactions.data ?? NO_ITEMS)}
         isPending={!filtersReady || (!noSprint && transactions.isPending)}

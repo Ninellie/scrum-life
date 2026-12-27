@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import { useRef, useState, type FocusEvent, type ReactNode } from "react"
+import { PlusIcon, SettingsIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { ApiError, unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
+import { CellInput } from "@/budget/cell-input"
 import {
   presetKey,
   type PagePresetSnapshot,
@@ -22,50 +23,52 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
 
 type ViewSwitcherProps = {
   userId: string
   page: PresetPage
   data: PageViewsDto
   snapshot: PagePresetSnapshot
+  saveAction?: ReactNode
+  children?: ReactNode
 }
-
-type NameDialogMode = "create" | "rename"
 
 function viewErrorMessage(caught: unknown, t: (key: string) => string) {
   if (caught instanceof ApiError && caught.status === 409) {
-    if (caught.message.toLowerCase().includes("last view")) {
-      return t("charts.views.lastView")
-    }
-
-    return t("charts.views.nameTaken")
+    return t("charts.views.lastView")
   }
 
   return caught instanceof Error ? caught.message : t("common.error")
 }
 
-export function ViewSwitcher({ userId, page, data, snapshot }: ViewSwitcherProps) {
+function viewLabel(name: string | null | undefined) {
+  return name?.trim() ? name : "View"
+}
+
+export function ViewSwitcher({
+  userId,
+  page,
+  data,
+  snapshot,
+  saveAction,
+  children,
+}: ViewSwitcherProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const views = data.views ?? []
   const active = views.find((view) => view.id === data.activeViewId) ?? views[0]
-  const [nameMode, setNameMode] = useState<NameDialogMode | null>(null)
-  const [renameTarget, setRenameTarget] = useState<PageViewDto | null>(null)
+  const [chromeActive, setChromeActive] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<PageViewDto | null>(null)
-  const [name, setName] = useState("")
+  const [settingsName, setSettingsName] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const focusNameRef = useRef(false)
+  const skipNameSyncRef = useRef(false)
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: presetKey(userId, page) })
@@ -91,64 +94,89 @@ export function ViewSwitcher({ userId, page, data, snapshot }: ViewSwitcherProps
     }
   }
 
-  function openCreate() {
+  function openSettings(open: boolean) {
+    setSettingsOpen(open)
     setError(null)
-    setName("")
-    setNameMode("create")
+    if (open) {
+      if (skipNameSyncRef.current) {
+        skipNameSyncRef.current = false
+        return
+      }
+
+      setSettingsName(active?.name ?? "")
+      return
+    }
+
+    focusNameRef.current = false
   }
 
-  function openRename(view: PageViewDto) {
-    setError(null)
-    setRenameTarget(view)
-    setName(view.name ?? "")
-    setNameMode("rename")
+  function focusNameInput() {
+    document.getElementById("view-settings-name")?.focus()
   }
 
-  async function submitName(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed || pending) {
+  async function createView() {
+    if (pending) {
       return
     }
 
     setPending(true)
     setError(null)
     try {
-      if (nameMode === "create") {
-        const created = await unwrap(
-          api.POST("/api/users/me/presets/{page}/views", {
-            params: { path: { page } },
-            body: { name: trimmed, charts: snapshot.charts, filters: snapshot.filters },
-          })
-        )
-        queryClient.setQueryData<PageViewsDto>(presetKey(userId, page), (current) => {
-          const viewsNext = [...(current?.views ?? []), created]
-          return { activeViewId: created.id, views: viewsNext }
+      const created = await unwrap(
+        api.POST("/api/users/me/presets/{page}/views", {
+          params: { path: { page } },
+          body: { name: "", charts: snapshot.charts, filters: snapshot.filters },
         })
-      } else if (renameTarget?.id) {
-        const saved = await unwrap(
-          api.PUT("/api/users/me/presets/{page}/views/{id}", {
-            params: { path: { page, id: renameTarget.id } },
-            body: {
-              name: trimmed,
-              charts: renameTarget.charts ?? [],
-              filters: renameTarget.filters ?? {},
-            },
-          })
-        )
-        queryClient.setQueryData<PageViewsDto>(presetKey(userId, page), (current) => {
-          if (!current) {
-            return current
-          }
-
-          return {
-            ...current,
-            views: (current.views ?? []).map((view) => (view.id === saved.id ? saved : view)),
-          }
-        })
+      )
+      queryClient.setQueryData<PageViewsDto>(presetKey(userId, page), (current) => {
+        const viewsNext = [...(current?.views ?? []), created]
+        return { activeViewId: created.id, views: viewsNext }
+      })
+      setSettingsName(created.name ?? "")
+      focusNameRef.current = true
+      if (settingsOpen) {
+        focusNameInput()
+        return
       }
 
-      setNameMode(null)
+      skipNameSyncRef.current = true
+      setSettingsOpen(true)
+    } catch (caught) {
+      toast.error(viewErrorMessage(caught, t))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function saveRename() {
+    const trimmed = settingsName.trim()
+    if (!active?.id || trimmed === active.name || pending) {
+      return
+    }
+
+    setPending(true)
+    setError(null)
+    try {
+      const saved = await unwrap(
+        api.PUT("/api/users/me/presets/{page}/views/{id}", {
+          params: { path: { page, id: active.id } },
+          body: {
+            name: trimmed,
+            charts: active.charts ?? [],
+            filters: active.filters ?? {},
+          },
+        })
+      )
+      queryClient.setQueryData<PageViewsDto>(presetKey(userId, page), (current) => {
+        if (!current) {
+          return current
+        }
+
+        return {
+          ...current,
+          views: (current.views ?? []).map((view) => (view.id === saved.id ? saved : view)),
+        }
+      })
     } catch (caught) {
       setError(viewErrorMessage(caught, t))
     } finally {
@@ -171,6 +199,7 @@ export function ViewSwitcher({ userId, page, data, snapshot }: ViewSwitcherProps
       )
       await refresh()
       setDeleteTarget(null)
+      setSettingsOpen(false)
     } catch (caught) {
       setError(viewErrorMessage(caught, t))
     } finally {
@@ -178,103 +207,147 @@ export function ViewSwitcher({ userId, page, data, snapshot }: ViewSwitcherProps
     }
   }
 
-  if (!active) {
-    return null
+  function onChromeBlur(event: FocusEvent<HTMLDivElement>) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setChromeActive(false)
+    }
   }
 
+  if (!active) {
+    return children ?? null
+  }
+
+  const createVisible = chromeActive || pending
+
   return (
-    <div className="flex items-center gap-2">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant="toolbar" size="sm" className="font-normal">
-            {active.name}
-            <ChevronDownIcon className="text-muted-foreground" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
-          <DropdownMenuGroup>
-            {views.map((view) => (
-              <DropdownMenuItem
-                key={view.id}
-                onSelect={() => {
-                  if (view.id) {
-                    void selectView(view.id)
-                  }
-                }}
-              >
-                <span className="flex-1 truncate">{view.name}</span>
-                {view.id === active.id ? <CheckIcon /> : null}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem onSelect={openCreate}>{t("charts.views.create")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openRename(active)}>
-              {t("charts.views.rename")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={views.length <= 1}
-              onSelect={() => {
-                setError(null)
-                setDeleteTarget(active)
+    <div
+      className="flex flex-col gap-2"
+      onMouseEnter={() => setChromeActive(true)}
+      onMouseLeave={() => setChromeActive(false)}
+      onFocusCapture={() => setChromeActive(true)}
+      onBlurCapture={onChromeBlur}
+    >
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+          {views.map((view) => (
+            <Button
+              key={view.id}
+              type="button"
+              variant="toolbar"
+              size="sm"
+              className="min-w-20 max-w-40 shrink-0 font-normal"
+              aria-pressed={view.id === active.id}
+              onClick={() => {
+                if (view.id) {
+                  void selectView(view.id)
+                }
               }}
             >
-              {t("charts.views.delete")}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Dialog open={nameMode !== null} onOpenChange={(open) => !open && setNameMode(null)}>
-        <DialogContent>
-          <form onSubmit={(event) => void submitName(event)} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>
-                {nameMode === "rename" ? t("charts.views.renameTitle") : t("charts.views.createTitle")}
-              </DialogTitle>
-              <DialogDescription>
-                {nameMode === "rename"
-                  ? t("charts.views.renameDescription")
-                  : t("charts.views.createDescription")}
-              </DialogDescription>
-            </DialogHeader>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="view-name">{t("charts.views.name")}</FieldLabel>
-                <Input
-                  id="view-name"
-                  value={name}
-                  maxLength={64}
-                  autoFocus
-                  onChange={(event) => setName(event.target.value)}
+              <span className="truncate">{viewLabel(view.name)}</span>
+            </Button>
+          ))}
+          <Button
+            type="button"
+            variant="toolbar"
+            size="icon-sm"
+            className={cn(
+              "shrink-0 transition-all duration-200",
+              createVisible
+                ? "scale-100 opacity-100"
+                : "max-md:scale-100 max-md:opacity-100 md:pointer-events-none md:scale-95 md:opacity-0 [@media(hover:none)]:scale-100 [@media(hover:none)]:opacity-100"
+            )}
+            aria-label={t("charts.views.create")}
+            disabled={pending}
+            onClick={() => void createView()}
+          >
+            <PlusIcon />
+          </Button>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {saveAction}
+          <Popover open={settingsOpen} onOpenChange={openSettings}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="toolbar"
+                size="icon-sm"
+                aria-label={t("charts.views.settings")}
+                aria-pressed={settingsOpen}
+              >
+                <SettingsIcon />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-72 max-w-[calc(100vw-2rem)]"
+              onOpenAutoFocus={(event) => {
+                event.preventDefault()
+                if (focusNameRef.current) {
+                  focusNameInput()
+                }
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-medium">{t("charts.views.settings")}</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-7 bg-secondary"
+                  aria-label={t("common.close")}
+                  onClick={() => openSettings(false)}
+                >
+                  <XIcon />
+                </Button>
+              </div>
+              <form
+                className="flex flex-col gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void saveRename()
+                }}
+              >
+                <CellInput
+                  id="view-settings-name"
+                  value={settingsName}
+                  maxLength={32}
+                  aria-label={t("charts.views.name")}
+                  className="bg-input/50 hover:bg-input/50 focus:bg-background"
+                  onChange={(event) => setSettingsName(event.target.value)}
+                  onBlur={() => void saveRename()}
                 />
-              </Field>
-            </FieldGroup>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setNameMode(null)}>
-                {t("common.cancel")}
-              </Button>
-              <Button type="submit" disabled={!name.trim() || pending}>
-                {pending ? <Spinner data-icon="inline-start" /> : null}
-                {t("common.save")}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+                {error && settingsOpen ? <p className="text-sm text-destructive">{error}</p> : null}
+                <Button
+                  type="button"
+                  variant="toolbar"
+                  size="sm"
+                  className="w-full justify-start font-normal text-foreground hover:text-destructive"
+                  disabled={views.length <= 1 || pending}
+                  onClick={() => {
+                    setError(null)
+                    setDeleteTarget(active)
+                  }}
+                >
+                  <Trash2Icon data-icon="inline-start" />
+                  {t("charts.views.deleteTitle")}
+                </Button>
+              </form>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+      {children ? <Separator /> : null}
+      {children}
 
       <Dialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("charts.views.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              {t("charts.views.deleteDescription", { name: deleteTarget?.name ?? "" })}
+              {t("charts.views.deleteDescription", { name: viewLabel(deleteTarget?.name) })}
             </DialogDescription>
           </DialogHeader>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error && deleteTarget ? <p className="text-sm text-destructive">{error}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>
               {t("common.cancel")}

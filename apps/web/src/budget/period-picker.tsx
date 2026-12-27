@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { CalendarRangeIcon, XIcon } from "lucide-react"
 import { enUS, ru } from "react-day-picker/locale"
 import { useTranslation } from "react-i18next"
@@ -25,8 +26,23 @@ type PeriodPickerProps = {
   onChange: (period: Period) => void
 }
 
+function useNarrowScreen() {
+  const query = "(max-width: 767px)"
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const onChange = () => setMatches(media.matches)
+    media.addEventListener("change", onChange)
+    return () => media.removeEventListener("change", onChange)
+  }, [])
+
+  return matches
+}
+
 export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
   const { i18n, t } = useTranslation()
+  const narrow = useNarrowScreen()
   const from = period.from ? parseIsoDate(period.from) : undefined
   const to = period.to ? parseIsoDate(period.to) : undefined
   const formatter = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" })
@@ -41,24 +57,24 @@ export function PeriodPicker({ period, onChange }: PeriodPickerProps) {
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex min-w-0 max-w-full items-center gap-1">
       <Popover>
         <PopoverTrigger asChild>
           <Button
             type="button"
             variant="toolbar"
             size="sm"
-            className="font-normal"
+            className="max-w-[calc(100vw-5.5rem)] font-normal md:max-w-none"
             aria-pressed={Boolean(from || to)}
           >
             <CalendarRangeIcon />
-            {label}
+            <span className="truncate">{label}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-0" align="start">
           <Calendar
             mode="range"
-            numberOfMonths={2}
+            numberOfMonths={narrow ? 1 : 2}
             locale={i18n.language === "ru" ? ru : enUS}
             weekStartsOn={1}
             defaultMonth={from ?? to}

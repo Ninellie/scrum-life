@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import {
   ArrowLeftRightIcon,
   ChevronDownIcon,
@@ -51,7 +51,6 @@ type FilterBarProps = {
   onChange: (filters: StoredWalletFilters) => void
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
-  viewSwitcher?: ReactNode
 }
 
 export function FilterBar({
@@ -64,7 +63,6 @@ export function FilterBar({
   onChange,
   charts,
   onAddCharts,
-  viewSwitcher,
 }: FilterBarProps) {
   const { t } = useTranslation()
   const categories = useCategories()
@@ -101,7 +99,6 @@ export function FilterBar({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      {viewSwitcher}
       <PeriodPicker
         period={resolvedPeriod}
         onChange={(period) => changePeriod({ kind: "dates", ...period })}
@@ -153,7 +150,7 @@ export function FilterBar({
         selected={filters.placeIds}
         onChange={(placeIds) => onChange({ ...filters, placeIds })}
       />
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex w-full items-center justify-end gap-2 md:ml-auto md:w-auto">
         <AddChartButtons page="wallet" charts={charts} onAdd={onAddCharts} />
         <CreateTransactionDialog />
         <DropdownMenu>

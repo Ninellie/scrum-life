@@ -17,9 +17,9 @@ export function SaveViewButton({ dirty, pending, onSave }: SaveViewButtonProps) 
   }
 
   return (
-    <Button type="button" size="sm" disabled={pending} onClick={onSave}>
+    <Button type="button" size="sm" className="max-w-36 md:max-w-none" disabled={pending} onClick={onSave}>
       {pending ? <Spinner data-icon="inline-start" /> : null}
-      {t("charts.views.saveChanges")}
+      <span className="truncate">{t("charts.views.saveChanges")}</span>
     </Button>
   )
 }

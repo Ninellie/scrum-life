@@ -111,7 +111,6 @@ public class PresetsController : ApiControllerBase
     [ProducesResponseType<PageViewDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateView(
         string page,
         CreatePageViewRequest request,
@@ -134,7 +133,7 @@ public class PresetsController : ApiControllerBase
         {
             UserId = userId,
             Page = page,
-            Name = request.Name.Trim(),
+            Name = (request.Name ?? string.Empty).Trim(),
             ChartsJson = JsonSerializer.Serialize(charts, JsonOptions),
             FiltersJson = SerializeFilters(request.Filters),
         };
@@ -143,15 +142,7 @@ public class PresetsController : ApiControllerBase
         var preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
         preset.ActiveViewId = view.Id;
 
-        try
-        {
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
-        {
-            return ProblemResult(StatusCodes.Status409Conflict, "A view with this name already exists.");
-        }
-
+        await _db.SaveChangesAsync(cancellationToken);
         return StatusCode(StatusCodes.Status201Created, ToViewDto(view));
     }
 
@@ -160,7 +151,6 @@ public class PresetsController : ApiControllerBase
     [ProducesResponseType<PageViewDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> UpdateView(
         string page,
         Guid id,
@@ -186,19 +176,11 @@ public class PresetsController : ApiControllerBase
             return ViewNotFound();
         }
 
-        view.Name = request.Name.Trim();
+        view.Name = (request.Name ?? string.Empty).Trim();
         view.ChartsJson = JsonSerializer.Serialize(charts, JsonOptions);
         view.FiltersJson = SerializeFilters(request.Filters);
 
-        try
-        {
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
-        {
-            return ProblemResult(StatusCodes.Status409Conflict, "A view with this name already exists.");
-        }
-
+        await _db.SaveChangesAsync(cancellationToken);
         return Ok(ToViewDto(view));
     }
 
@@ -265,6 +247,37 @@ public class PresetsController : ApiControllerBase
 
     private async Task CreateDefaultViewAsync(Guid userId, string page, CancellationToken cancellationToken)
     {
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await transaction.CreateSavepointAsync("before_preset", cancellationToken);
+
+        PagePreset preset;
+        try
+        {
+            preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (DbErrors.IsUniqueViolation(exception))
+        {
+            await transaction.RollbackToSavepointAsync("before_preset", cancellationToken);
+            _db.ChangeTracker.Clear();
+            preset = await _db.PagePresets.FirstAsync(
+                p => p.UserId == userId && p.Page == page,
+                cancellationToken);
+        }
+
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM page_presets WHERE user_id = {userId} AND page = {page} FOR UPDATE",
+            cancellationToken);
+
+        var hasViews = await _db.PageViews.AnyAsync(
+            v => v.UserId == userId && v.Page == page,
+            cancellationToken);
+        if (hasViews)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return;
+        }
+
         var view = new PageView
         {
             UserId = userId,
@@ -274,10 +287,9 @@ public class PresetsController : ApiControllerBase
             FiltersJson = "{}",
         };
         _db.PageViews.Add(view);
-
-        var preset = await GetOrCreatePresetAsync(userId, page, cancellationToken);
         preset.ActiveViewId = view.Id;
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private async Task<PagePreset> GetOrCreatePresetAsync(Guid userId, string page, CancellationToken cancellationToken)

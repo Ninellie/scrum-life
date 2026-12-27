@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { DownloadIcon, EllipsisIcon, Trash2Icon, UploadIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -38,7 +38,6 @@ type StatFilterBarProps = {
   onChange: (filters: StatFilters) => void
   charts: ChartPresetItem[]
   onAddCharts: (charts: ChartPresetItem[]) => void
-  viewSwitcher?: ReactNode
 }
 
 export function StatFilterBar({
@@ -51,7 +50,6 @@ export function StatFilterBar({
   onChange,
   charts,
   onAddCharts,
-  viewSwitcher,
 }: StatFilterBarProps) {
   const { t } = useTranslation()
   const categories = useStatCategories()
@@ -88,7 +86,6 @@ export function StatFilterBar({
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      {viewSwitcher}
       <PeriodPicker
         period={resolvedPeriod}
         onChange={(period) => changePeriod({ kind: "dates", ...period })}
@@ -112,7 +109,7 @@ export function StatFilterBar({
           })
         }
       />
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex w-full items-center justify-end gap-2 md:ml-auto md:w-auto">
         <AddChartButtons page="stats" charts={charts} onAdd={onAddCharts} />
         <CreateStatDialog compact />
         <DropdownMenu>

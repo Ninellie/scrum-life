@@ -125,6 +125,41 @@ export function StatsMode() {
       {resolvedPeriod.status === "error" ? (
         <p className="text-sm text-destructive">{t("common.error")}</p>
       ) : null}
+      {userId && presetQuery.data ? (
+        <ViewSwitcher
+          userId={userId}
+          page="stats"
+          data={presetQuery.data}
+          snapshot={{ charts, filters: storedFilters }}
+          saveAction={
+            <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
+          }
+        >
+          <StatFilterBar
+            filters={filters}
+            resolved={resolved}
+            resolvedPeriod={resolvedPeriod.period}
+            today={today}
+            noSprint={noSprint}
+            exportDisabled={noSprint}
+            onChange={(next) => persist(charts, next)}
+            charts={charts}
+            onAddCharts={updateCharts}
+          />
+        </ViewSwitcher>
+      ) : (
+        <StatFilterBar
+          filters={filters}
+          resolved={resolved}
+          resolvedPeriod={resolvedPeriod.period}
+          today={today}
+          noSprint={noSprint}
+          exportDisabled={noSprint}
+          onChange={(next) => persist(charts, next)}
+          charts={charts}
+          onAddCharts={updateCharts}
+        />
+      )}
       {noSprint ? null : (
         <ChartsPanel
           page="stats"
@@ -151,30 +186,6 @@ export function StatsMode() {
           }
         />
       )}
-      <StatFilterBar
-        filters={filters}
-        resolved={resolved}
-        resolvedPeriod={resolvedPeriod.period}
-        today={today}
-        noSprint={noSprint}
-        exportDisabled={noSprint}
-        onChange={(next) => persist(charts, next)}
-        charts={charts}
-        onAddCharts={updateCharts}
-        viewSwitcher={
-          userId && presetQuery.data ? (
-            <>
-              <ViewSwitcher
-                userId={userId}
-                page="stats"
-                data={presetQuery.data}
-                snapshot={{ charts, filters: storedFilters }}
-              />
-              <SaveViewButton dirty={draft.dirty} pending={saving} onSave={() => void saveChanges()} />
-            </>
-          ) : null
-        }
-      />
       <StatsTable
         rows={noSprint ? NO_ITEMS : (stats.data ?? NO_ITEMS)}
         isPending={!filtersReady || (!noSprint && stats.isPending)}

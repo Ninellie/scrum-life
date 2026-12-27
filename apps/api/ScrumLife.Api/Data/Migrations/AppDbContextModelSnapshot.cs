@@ -514,8 +514,8 @@ namespace ScrumLife.Api.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
                         .HasColumnName("name");
 
                     b.Property<string>("Page")
@@ -539,9 +539,8 @@ namespace ScrumLife.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_page_views");
 
-                    b.HasIndex("UserId", "Page", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_page_views_user_id_page_name");
+                    b.HasIndex("UserId", "Page")
+                        .HasDatabaseName("ix_page_views_user_id_page");
 
                     b.ToTable("page_views", null, t =>
                         {

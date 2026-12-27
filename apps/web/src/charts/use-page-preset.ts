@@ -206,7 +206,7 @@ export function useSaveView(
 
   return useCallback(
     async (snapshot: PagePresetSnapshot) => {
-      if (!userId || !viewId || !viewName) {
+      if (!userId || !viewId || viewName === undefined) {
         return
       }
 

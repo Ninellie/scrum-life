@@ -58,12 +58,12 @@ function cardSizeClass(size: ChartSize, donut: boolean) {
     }
 
     return size === "large"
-      ? "h-96 min-w-56 basis-[calc((100%-2rem)/3)]"
-      : "h-52 min-w-56 basis-[calc((100%-2rem)/3)]"
+      ? "h-96 w-full min-w-0 md:min-w-56 md:basis-[calc((100%-2rem)/3)]"
+      : "h-52 w-full min-w-0 md:min-w-56 md:basis-[calc((100%-2rem)/3)]"
   }
 
   if (size === "small") {
-    return "h-33 min-w-56 basis-[calc((100%-2rem)/3)]"
+    return "h-33 w-full min-w-0 sm:w-auto sm:min-w-56 sm:basis-[calc((100%-2rem)/3)]"
   }
 
   return size === "large" ? "h-96 w-full" : "h-52 w-full"

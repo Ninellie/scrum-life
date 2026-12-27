@@ -5,7 +5,7 @@ namespace ScrumLife.Api.Presets;
 
 public static class PageViewRules
 {
-    public const int NameMaxLength = 64;
+    public const int NameMaxLength = 32;
     public const string DefaultName = "Основной";
 }
 
@@ -34,7 +34,7 @@ public class CreatePageViewRequestValidator : AbstractValidator<CreatePageViewRe
     public CreatePageViewRequestValidator()
     {
         RuleFor(r => r.Name)
-            .Must(name => !string.IsNullOrWhiteSpace(name))
+            .NotNull()
             .WithMessage("Name is required.")
             .Must(name => name is null || name.Trim().Length <= PageViewRules.NameMaxLength)
             .WithMessage($"Name must be at most {PageViewRules.NameMaxLength} characters long.");
@@ -46,7 +46,7 @@ public class UpdatePageViewRequestValidator : AbstractValidator<UpdatePageViewRe
     public UpdatePageViewRequestValidator()
     {
         RuleFor(r => r.Name)
-            .Must(name => !string.IsNullOrWhiteSpace(name))
+            .NotNull()
             .WithMessage("Name is required.")
             .Must(name => name is null || name.Trim().Length <= PageViewRules.NameMaxLength)
             .WithMessage($"Name must be at most {PageViewRules.NameMaxLength} characters long.");

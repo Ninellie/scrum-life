@@ -87,14 +87,14 @@ export function SprintFilter({
           type="button"
           variant="toolbar"
           size="sm"
-          className="font-normal"
+          className="max-w-[calc(100vw-5.5rem)] font-normal md:max-w-none"
           aria-pressed={Boolean(modeLabel || selected)}
         >
-          {triggerLabel}
+          <span className="truncate">{triggerLabel}</span>
           <ChevronDownIcon className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 gap-2 p-2" align="start">
+      <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] gap-2 p-2" align="start">
         <div className="grid grid-cols-3 gap-1">
           <Button
             variant={period.kind === "currentSprint" ? "default" : "outline"}

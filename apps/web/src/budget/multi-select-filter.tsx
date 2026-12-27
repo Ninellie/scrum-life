@@ -46,7 +46,7 @@ export function MultiSelectFilter({ label, options, selected, onChange }: MultiS
           <ChevronDownIcon className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 gap-0 p-0" align="start">
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] gap-0 p-0" align="start">
         <Command>
           <CommandInput placeholder={t("budget.filter.search")} />
           <CommandList>
