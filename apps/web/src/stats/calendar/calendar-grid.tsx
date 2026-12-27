@@ -419,9 +419,9 @@ export function CalendarGrid({
         className="relative"
         style={{ width: columnWidth > 0 ? GUTTER_PX + CALENDAR_DAYS * columnWidth : "100%" }}
       >
-        <div className="sticky top-0 z-30 border-b bg-card" style={{ height: HEADER_PX }}>
+        <div className="sticky top-0 z-30 border-b bg-background" style={{ height: HEADER_PX }}>
           <div
-            className="sticky left-0 z-20 h-full border-r bg-card"
+            className="sticky left-0 z-20 h-full border-r bg-background"
             style={{ width: GUTTER_PX }}
           />
           {columnWidth > 0
@@ -447,7 +447,7 @@ export function CalendarGrid({
             : null}
         </div>
         <div className="relative" style={{ height: 24 * HOUR_PX }}>
-          <div className="sticky left-0 z-20 h-full border-r bg-card" style={{ width: GUTTER_PX }}>
+          <div className="sticky left-0 z-20 h-full border-r bg-background" style={{ width: GUTTER_PX }}>
             {Array.from({ length: 23 }, (_, index) => (
               <span
                 key={index}

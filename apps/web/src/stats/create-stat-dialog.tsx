@@ -42,18 +42,17 @@ function currentStartTime() {
 }
 
 type CreateFormProps = {
-  defaultDate?: string
   onDone: (created: Stat) => void
 }
 
-function CreateForm({ defaultDate, onDone }: CreateFormProps) {
+function CreateForm({ onDone }: CreateFormProps) {
   const { t } = useTranslation()
   const format = useStatFormat()
   const create = useCreateStat()
 
   const [name, setName] = useState("")
   const [categoryId, setCategoryId] = useState<string | null>(null)
-  const [date, setDate] = useState(() => defaultDate ?? todayLocal())
+  const [date, setDate] = useState(() => todayLocal())
   const [startTime, setStartTime] = useState(currentStartTime)
   const [duration, setDuration] = useState(DEFAULT_DURATION_MINUTES)
   const [description, setDescription] = useState("")
@@ -167,11 +166,9 @@ type CreateStatDialogProps = {
   /** Shows a text button instead of the icon button. */
   labeled?: boolean
   compact?: boolean
-  defaultDate?: string
-  onCreated?: (created: Stat) => void
 }
 
-export function CreateStatDialog({ labeled, compact = false, defaultDate, onCreated }: CreateStatDialogProps) {
+export function CreateStatDialog({ labeled, compact = false }: CreateStatDialogProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
 
@@ -210,10 +207,8 @@ export function CreateStatDialog({ labeled, compact = false, defaultDate, onCrea
           <DialogTitle>{t("stats.create.title")}</DialogTitle>
         </DialogHeader>
         <CreateForm
-          defaultDate={defaultDate}
-          onDone={(created) => {
+          onDone={() => {
             setOpen(false)
-            onCreated?.(created)
           }}
         />
       </DialogContent>

@@ -134,7 +134,6 @@ export function WalletPage() {
 
   return (
     <div className="flex min-h-full flex-col gap-4">
-      <h1 className="sr-only">{t("nav.wallet")}</h1>
       {noSprint ? <p className="text-sm text-muted-foreground">{t("charts.noSprint")}</p> : null}
       {resolvedPeriod.status === "error" ? (
         <p className="text-sm text-destructive">{t("common.error")}</p>

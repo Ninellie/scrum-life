@@ -21,7 +21,7 @@ import type { DragPreview } from "@/stats/calendar/use-drag-create"
 import { cn } from "@/lib/utils"
 import { useCategoryColor } from "@/stats/stat-colors"
 import { editStat, useStatsWithDrafts, type StatPatch } from "@/stats/stat-editor"
-import { datePart, shiftDate, weekStartOf } from "@/stats/stat-time"
+import { shiftDate, weekStartOf } from "@/stats/stat-time"
 import {
   useCreateStat,
   useDeleteStat,
@@ -407,17 +407,13 @@ export function StatsCalendar() {
   const panelOpen = selectedId !== null || draft !== null
 
   return (
-    <div ref={containerRef} className="relative flex min-h-0 flex-1 overflow-hidden bg-card">
+    <div ref={containerRef} className="relative flex min-h-0 flex-1 overflow-hidden bg-background">
       <CalendarSidebar
         firstDay={visible.first}
         lastDay={visible.last}
         onToday={() => goTo(weekStartOf(todayLocal()))}
         onShiftWeeks={(weeks) => goTo(shiftDate(visible.first, weeks * 7))}
         onSelectDate={(date) => goTo(weekStartOf(date))}
-        onCreated={(created) => {
-          goTo(weekStartOf(datePart(created.startAt!)))
-          setSelectedId(created.id!)
-        }}
       />
       <div className="relative flex min-w-0 flex-1 flex-col">
         {loaded.isError ? (
