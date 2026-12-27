@@ -93,7 +93,7 @@ export function CollapsibleChartCard({
     <Card
       data-chart-id={chart.id}
       className={cn(
-        "relative shrink-0 gap-0 py-0",
+        "relative shrink-0 gap-0 overflow-visible py-0",
         cardSizeClass(chart.size, chart.type === "donut"),
         dragging && "opacity-40"
       )}
@@ -205,7 +205,7 @@ export function CollapsibleChartCard({
           </DropdownMenu>
         </div>
       </div>
-      <div className="min-h-0 min-w-0 flex-1">{children}</div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-visible">{children}</div>
     </Card>
   )
 }
