@@ -394,16 +394,16 @@ public class PresetsController : ApiControllerBase
                 AddError(i, "Curve must be null unless the chart is a line chart.");
             }
 
-            if (chart.Type == ChartTypes.Line)
+            if (ChartTypes.Series.Contains(chart.Type))
             {
                 if (chart.ShowValues is null)
                 {
-                    AddError(i, "ShowValues is required for a line chart.");
+                    AddError(i, "ShowValues is required for a series chart.");
                 }
             }
             else if (chart.ShowValues is not null)
             {
-                AddError(i, "ShowValues must be null unless the chart is a line chart.");
+                AddError(i, "ShowValues must be null unless the chart is a series chart.");
             }
 
             if (chart.Size is null || !ChartSizes.All.Contains(chart.Size))
@@ -466,6 +466,10 @@ public class PresetsController : ApiControllerBase
             curve = chart.Curve is not null && ChartCurves.All.Contains(chart.Curve)
                 ? chart.Curve
                 : ChartCurves.Monotone;
+        }
+
+        if (ChartTypes.Series.Contains(chart.Type))
+        {
             showValues = chart.ShowValues == true;
         }
 

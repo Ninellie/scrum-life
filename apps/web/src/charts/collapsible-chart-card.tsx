@@ -168,6 +168,10 @@ export function CollapsibleChartCard({
                       </DropdownMenuRadioItem>
                     ))}
                   </DropdownMenuRadioGroup>
+                </>
+              ) : null}
+              {series ? (
+                <>
                   <DropdownMenuSeparator />
                   <DropdownMenuCheckboxItem
                     checked={chart.showValues === true}

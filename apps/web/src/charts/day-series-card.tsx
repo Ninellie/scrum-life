@@ -156,11 +156,25 @@ export function DaySeriesCard({
   const chart = (
     <ChartContainer config={config} className="aspect-auto size-full">
       {chartType === "bar" ? (
-        <BarChart data={data} margin={{ top: 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}>
+        <BarChart
+          data={data}
+          margin={{ top: showPointValues ? 24 : 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}
+        >
           {axes}
           {tooltip}
           <ReferenceLine y={0} stroke="var(--border)" />
-          <Bar dataKey="total" fill="var(--primary)" isAnimationActive={false} />
+          <Bar dataKey="total" fill="var(--primary)" isAnimationActive={false}>
+            {showPointValues ? (
+              <LabelList
+                dataKey="total"
+                position="top"
+                offset={11}
+                formatter={(value) => format(Number(value))}
+                fill={POINT_LABEL_FILL}
+                className={POINT_LABEL_CLASS}
+              />
+            ) : null}
+          </Bar>
         </BarChart>
       ) : (
         <LineChart

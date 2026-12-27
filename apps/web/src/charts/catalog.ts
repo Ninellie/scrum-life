@@ -50,6 +50,6 @@ export function createChart(type: ChartType, metric: string): ChartPresetItem {
     split: type === "line" ? "none" : null,
     size: type === "donut" ? "large" : "medium",
     curve: type === "line" ? "monotone" : null,
-    showValues: type === "line" ? false : null,
+    showValues: type === "donut" ? null : false,
   }
 }

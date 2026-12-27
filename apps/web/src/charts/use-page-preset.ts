@@ -73,7 +73,7 @@ export function normalizeCharts(raw: PageViewDto["charts"]): ChartPresetItem[] {
           ? (chart.curve as ChartCurve)
           : "monotone"
         : null
-    const showValues = type === "line" ? chart.showValues === true : null
+    const showValues = type === "donut" ? null : chart.showValues === true
 
     return [
       {
