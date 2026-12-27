@@ -24,7 +24,109 @@ type ChartContextProps = {
   config: ChartConfig
 }
 
+type ChartPointer = {
+  x: number
+  y: number
+}
+
+type PointerStore = {
+  point: ChartPointer | null
+  listeners: Set<() => void>
+}
+
+type ChartSurface = {
+  rootRef: React.RefObject<HTMLDivElement | null>
+  pointerStore: PointerStore
+}
+
+const TOOLTIP_GAP = 12
+const TOOLTIP_CARD_PAD = 6
+
 const ChartContext = React.createContext<ChartContextProps | null>(null)
+const ChartSurfaceContext = React.createContext<ChartSurface | null>(null)
+
+function subscribePointer(store: PointerStore, onStoreChange: () => void) {
+  store.listeners.add(onStoreChange)
+  return () => {
+    store.listeners.delete(onStoreChange)
+  }
+}
+
+function emitPointer(store: PointerStore) {
+  for (const listener of store.listeners) {
+    listener()
+  }
+}
+
+function clientToWrapper(wrapper: HTMLElement, clientX: number, clientY: number): ChartPointer {
+  const rect = wrapper.getBoundingClientRect()
+  const scaleX = wrapper.offsetWidth ? rect.width / wrapper.offsetWidth : 1
+  const scaleY = wrapper.offsetHeight ? rect.height / wrapper.offsetHeight : 1
+  return {
+    x: (clientX - rect.left) / scaleX,
+    y: (clientY - rect.top) / scaleY,
+  }
+}
+
+function boxInWrapper(element: Element, wrapper: HTMLElement) {
+  const rect = element.getBoundingClientRect()
+  const topLeft = clientToWrapper(wrapper, rect.left, rect.top)
+  const bottomRight = clientToWrapper(wrapper, rect.right, rect.bottom)
+  return {
+    top: topLeft.y,
+    right: bottomRight.x,
+    bottom: bottomRight.y,
+    left: topLeft.x,
+    width: bottomRight.x - topLeft.x,
+    height: bottomRight.y - topLeft.y,
+  }
+}
+
+function clamp(value: number, min: number, max: number) {
+  if (min > max) {
+    return min
+  }
+  return Math.min(Math.max(value, min), max)
+}
+
+function tooltipCoversPointer(
+  x: number,
+  pointerX: number,
+  width: number
+) {
+  return pointerX >= x && pointerX <= x + width
+}
+
+function placeTooltip(
+  pointer: ChartPointer,
+  size: { width: number; height: number },
+  card: ReturnType<typeof boxInWrapper> | null
+) {
+  const leftX = pointer.x - TOOLTIP_GAP - size.width
+  const rightX = pointer.x + TOOLTIP_GAP
+  let y = pointer.y - size.height / 2
+
+  if (!card) {
+    return { x: leftX, y }
+  }
+
+  const minX = card.left + TOOLTIP_CARD_PAD
+  const maxX = card.right - TOOLTIP_CARD_PAD - size.width
+  const minY = card.top + TOOLTIP_CARD_PAD
+  const maxY = card.bottom - TOOLTIP_CARD_PAD - size.height
+  const leftFits = leftX >= minX
+  let x = clamp(leftFits ? leftX : rightX, minX, maxX)
+
+  if (tooltipCoversPointer(x, pointer.x, size.width)) {
+    const alt = clamp(leftFits ? rightX : leftX, minX, maxX)
+    if (!tooltipCoversPointer(alt, pointer.x, size.width)) {
+      x = alt
+    }
+  }
+
+  y = clamp(y, minY, maxY)
+  return { x, y }
+}
 
 function useChart() {
   const context = React.useContext(ChartContext)
@@ -42,6 +144,8 @@ function ChartContainer({
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
@@ -55,25 +159,54 @@ function ChartContainer({
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const pointerStoreRef = React.useRef<PointerStore>({
+    point: null,
+    listeners: new Set(),
+  })
+  const surface = React.useMemo(
+    () => ({ rootRef, pointerStore: pointerStoreRef.current }),
+    []
+  )
 
   return (
     <ChartContext.Provider value={{ config }}>
-      <div
-        data-slot="chart"
-        data-chart={chartId}
-        className={cn(
-          "flex aspect-video justify-center overflow-visible text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_.recharts-wrapper]:overflow-visible",
-          className
-        )}
-        {...props}
-      >
-        <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
+      <ChartSurfaceContext.Provider value={surface}>
+        <div
+          ref={rootRef}
+          data-slot="chart"
+          data-chart={chartId}
+          className={cn(
+            "flex aspect-video justify-center overflow-visible text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden [&_.recharts-wrapper]:overflow-visible",
+            className
+          )}
+          {...props}
+          onPointerMove={(event) => {
+            const wrapper = rootRef.current?.querySelector(".recharts-wrapper")
+            if (wrapper instanceof HTMLElement) {
+              pointerStoreRef.current.point = clientToWrapper(
+                wrapper,
+                event.clientX,
+                event.clientY
+              )
+              emitPointer(pointerStoreRef.current)
+            }
+            onPointerMove?.(event)
+          }}
+          onPointerLeave={(event) => {
+            pointerStoreRef.current.point = null
+            emitPointer(pointerStoreRef.current)
+            onPointerLeave?.(event)
+          }}
         >
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
-      </div>
+          <ChartStyle id={chartId} config={config} />
+          <RechartsPrimitive.ResponsiveContainer
+            initialDimension={initialDimension}
+          >
+            {children}
+          </RechartsPrimitive.ResponsiveContainer>
+        </div>
+      </ChartSurfaceContext.Provider>
     </ChartContext.Provider>
   )
 }
@@ -111,18 +244,88 @@ ${colorConfig
   )
 }
 
+function useChartPointer() {
+  const surface = React.useContext(ChartSurfaceContext)
+  const subscribe = React.useCallback(
+    (onStoreChange: () => void) =>
+      surface ? subscribePointer(surface.pointerStore, onStoreChange) : () => {},
+    [surface]
+  )
+  return React.useSyncExternalStore(
+    subscribe,
+    () => surface?.pointerStore.point ?? null,
+    () => null
+  )
+}
+
 // The default Tooltip glides between positions, which makes it fly in from the corner of the
 // chart. Without that transition it stays next to the cursor; the content fades in on its own.
 function ChartTooltip({
   wrapperStyle,
+  position,
   ...props
 }: React.ComponentProps<typeof RechartsPrimitive.Tooltip>) {
+  const surface = React.useContext(ChartSurfaceContext)
+  const pointer = useChartPointer()
+  const active = RechartsPrimitive.useIsTooltipActive()
+  const coordinate = RechartsPrimitive.useActiveTooltipCoordinate()
+  const sizeRef = React.useRef({ width: 0, height: 0 })
+  const [, setMeasureTick] = React.useState(0)
+
+  React.useLayoutEffect(() => {
+    if (!active) {
+      return
+    }
+
+    const tooltip = surface?.rootRef.current?.querySelector(".recharts-tooltip-wrapper")
+    if (!(tooltip instanceof HTMLElement)) {
+      return
+    }
+
+    const width = tooltip.offsetWidth
+    const height = tooltip.offsetHeight
+    if (width === 0 || height === 0) {
+      return
+    }
+
+    if (sizeRef.current.width !== width || sizeRef.current.height !== height) {
+      sizeRef.current = { width, height }
+      setMeasureTick((tick) => tick + 1)
+    }
+  })
+
+  let nextPosition = position
+  if (position == null && active) {
+    const root = surface?.rootRef.current
+    const wrapper = root?.querySelector(".recharts-wrapper")
+    const cursor =
+      pointer ??
+      (coordinate?.x != null && coordinate.y != null
+        ? { x: coordinate.x, y: coordinate.y }
+        : null)
+    const size = sizeRef.current
+
+    if (cursor && size.width > 0 && size.height > 0 && wrapper instanceof HTMLElement) {
+      const card = root?.closest("[data-slot=card]")
+      nextPosition = placeTooltip(
+        cursor,
+        size,
+        card instanceof HTMLElement ? boxInWrapper(card, wrapper) : null
+      )
+    }
+  }
+
   return (
     <RechartsPrimitive.Tooltip
       isAnimationActive={false}
       allowEscapeViewBox={{ x: true, y: true }}
-      wrapperStyle={{ zIndex: 50, ...wrapperStyle }}
+      wrapperStyle={{
+        zIndex: 50,
+        ...(nextPosition ? null : { visibility: "hidden" }),
+        ...wrapperStyle,
+      }}
       {...props}
+      position={nextPosition}
     />
   )
 }
