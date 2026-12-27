@@ -85,7 +85,7 @@ export function DaySeriesCard({
   const { i18n, t } = useTranslation()
   const preview = size === "preview"
   const split = Boolean(lines && lines.length > 0)
-  const showPointValues = showValues && !preview
+  const showPointValues = showValues
   const data = seriesData(points, split ? lines : undefined)
   const config: ChartConfig = split
     ? Object.fromEntries(lines!.map((line) => [line.id, { label: line.name, color: line.color }]))
