@@ -17,6 +17,8 @@ export const en = {
   },
   sprints: {
     create: "Create sprint",
+    settings: "Sprint settings",
+    timeline: "Sprint timeline",
     interval: "Sprint interval",
     lengthLabel: "Sprint length, weeks",
     emptyTitle: "No sprints yet",

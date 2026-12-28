@@ -17,6 +17,8 @@ export const ru = {
   },
   sprints: {
     create: "Создать спринт",
+    settings: "Настройки спринтов",
+    timeline: "Таймлайн спринтов",
     interval: "Интервал спринта",
     lengthLabel: "Длина спринта, недель",
     emptyTitle: "Спринтов пока нет",

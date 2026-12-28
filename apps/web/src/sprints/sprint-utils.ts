@@ -52,3 +52,19 @@ export function formatSprintRange(sprint: Sprint, language: string) {
     toUtcDate(sprint.endDate!)
   )
 }
+
+export function formatSprintDate(date: string, language: string) {
+  return new Intl.DateTimeFormat(language, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(toUtcDate(date))
+}
+
+export function formatSprintMonth(date: string, language: string) {
+  return new Intl.DateTimeFormat(language, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(toUtcDate(date))
+}
