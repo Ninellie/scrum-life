@@ -151,7 +151,7 @@ public class StatCategoriesController : ApiControllerBase
         }
         catch (DbUpdateException exception) when (DbErrors.IsForeignKeyViolation(exception))
         {
-            return ProblemResult(StatusCodes.Status409Conflict, "The category has stats and cannot be deleted.");
+            return ProblemResult(StatusCodes.Status409Conflict, "The category is in use and cannot be deleted.");
         }
 
         return NoContent();

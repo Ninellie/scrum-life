@@ -8,6 +8,7 @@ using ScrumLife.Api.Presets;
 using ScrumLife.Api.Settings;
 using ScrumLife.Api.Sprints;
 using ScrumLife.Api.Stats;
+using ScrumLife.Api.Tasks;
 
 namespace ScrumLife.Api.Data;
 
@@ -38,6 +39,12 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
     public DbSet<StatCategory> StatCategories => Set<StatCategory>();
 
     public DbSet<Stat> Stats => Set<Stat>();
+
+    public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<Milestone> Milestones => Set<Milestone>();
+
+    public DbSet<ProjectTask> Tasks => Set<ProjectTask>();
 
     public DbSet<PagePreset> PagePresets => Set<PagePreset>();
 
@@ -171,6 +178,49 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
             stat.HasOne(s => s.Category).WithMany().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Restrict);
             stat.HasIndex(s => new { s.UserId, s.StartAt, s.Id });
             stat.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Project>(project =>
+        {
+            project.ToTable("projects");
+            project.HasKey(p => p.Id);
+            project.Property(p => p.Name).HasMaxLength(TaskRules.NameMaxLength).IsRequired();
+            project.Property(p => p.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
+            project.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            project.HasOne(p => p.Category).WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            project.HasIndex(p => p.UserId);
+            project.HasQueryFilter(p => CurrentUserIsAdmin || p.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Milestone>(milestone =>
+        {
+            milestone.ToTable("milestones");
+            milestone.HasKey(m => m.Id);
+            milestone.Property(m => m.Name).HasMaxLength(TaskRules.NameMaxLength);
+            milestone.Property(m => m.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
+            milestone.HasOne<AppUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            milestone.HasOne(m => m.Project).WithMany().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            milestone.HasIndex(m => new { m.UserId, m.ProjectId });
+            milestone.HasQueryFilter(m => CurrentUserIsAdmin || m.UserId == CurrentUserId);
+        });
+
+        builder.Entity<ProjectTask>(task =>
+        {
+            task.ToTable("tasks", table =>
+                table.HasCheckConstraint(
+                    "ck_tasks_story_minutes",
+                    $"story_minutes is null or (story_minutes between {TaskRules.MinStoryMinutes} and {TaskRules.MaxStoryMinutes})"));
+            task.HasKey(t => t.Id);
+            task.Property(t => t.Name).HasMaxLength(TaskRules.NameMaxLength);
+            task.Property(t => t.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
+            task.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            task.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            task.HasOne(t => t.Milestone).WithMany().HasForeignKey(t => t.MilestoneId).OnDelete(DeleteBehavior.SetNull);
+            task.HasOne(t => t.Category).WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            task.HasIndex(t => new { t.UserId, t.DeadlineDate, t.Id });
+            task.HasIndex(t => t.ProjectId);
+            task.HasIndex(t => t.MilestoneId);
+            task.HasQueryFilter(t => CurrentUserIsAdmin || t.UserId == CurrentUserId);
         });
 
         builder.Entity<UserSettings>(settings =>
