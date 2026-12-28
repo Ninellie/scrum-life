@@ -34,6 +34,8 @@ import { shiftDate } from "@/stats/stat-time"
 const CHART_CONFIG: ChartConfig = {}
 const POINT_LABEL_CLASS = "text-xs tabular-nums"
 const POINT_LABEL_FILL = "color-mix(in oklch, var(--muted-foreground) 62%, white)"
+const SERIES_CHART_MARGIN_TOP = 20
+const SERIES_CHART_MARGIN_BOTTOM = 8
 
 function formatDayMonth(date: string) {
   return formatDateDotted(date).slice(0, 5)
@@ -144,12 +146,23 @@ export function DaySeriesCard({
 }: DaySeriesCardProps) {
   const { i18n, t } = useTranslation()
   const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(null)
   const preview = size === "preview"
   const split = Boolean(lines && lines.length > 0)
   const showPointValues = showValues
   const data = seriesData(points, split ? lines : undefined)
   const focusedId =
     hoveredId != null && lines?.some((line) => line.id === hoveredId) ? hoveredId : null
+  const highlightedId =
+    activeId != null && lines?.some((line) => line.id === activeId) ? activeId : null
+
+  function handleLegendHover(id: string | null) {
+    setHoveredId(id)
+    if (id != null) {
+      setActiveId(id)
+    }
+  }
+
   const config: ChartConfig = split
     ? Object.fromEntries(lines!.map((line) => [line.id, { label: line.name, color: line.color }]))
     : CHART_CONFIG
@@ -226,7 +239,12 @@ export function DaySeriesCard({
       {chartType === "bar" ? (
         <BarChart
           data={data}
-          margin={{ top: showPointValues ? 24 : 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}
+          margin={{
+            top: SERIES_CHART_MARGIN_TOP,
+            right: preview ? 4 : 12,
+            bottom: SERIES_CHART_MARGIN_BOTTOM,
+            left: 0,
+          }}
         >
           {axes}
           {tooltip}
@@ -247,14 +265,19 @@ export function DaySeriesCard({
       ) : (
         <LineChart
           data={data}
-          margin={{ top: showPointValues ? 24 : 4, right: preview ? 4 : 12, bottom: 0, left: 0 }}
+          margin={{
+            top: SERIES_CHART_MARGIN_TOP,
+            right: preview ? 4 : 12,
+            bottom: SERIES_CHART_MARGIN_BOTTOM,
+            left: 0,
+          }}
         >
           {axes}
           {tooltip}
           <ReferenceLine y={0} stroke="var(--border)" />
           {split ? (
             lines!.map((line) => {
-              const focusClass = chartFocusClass(focusedId, line.id)
+              const focusClass = chartFocusClass(highlightedId, line.id)
 
               return (
                 <Line
@@ -316,7 +339,7 @@ export function DaySeriesCard({
   return (
     <div className="flex size-full min-h-0 min-w-0 gap-3">
       <div className={cn("chart-focus-root min-h-0 min-w-0 flex-1", focusedId && "chart-focus-on")}>{chart}</div>
-      <ChartLegendList items={lines!} onHoverChange={setHoveredId} />
+      <ChartLegendList items={lines!} onHoverChange={handleLegendHover} />
     </div>
   )
 }

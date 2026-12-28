@@ -14,11 +14,8 @@ export type ChartLegendItem = {
   hatched?: boolean
 }
 
-export function chartFocusClass(focusedId: string | null, seriesId: string) {
-  return cn(
-    "chart-focus-target",
-    focusedId != null && focusedId === seriesId && "chart-focus-active"
-  )
+export function chartFocusClass(activeId: string | null, seriesId: string) {
+  return cn("chart-focus-target", activeId === seriesId && "chart-focus-active")
 }
 
 export function ChartLegendList({

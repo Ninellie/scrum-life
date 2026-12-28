@@ -53,7 +53,11 @@ function donutHitPad(innerRadius: number, outerRadius: number) {
   return Math.max(DONUT_HIT_PAD_MIN, (outerRadius - innerRadius) * DONUT_HIT_PAD_RATIO)
 }
 
-function applyDonutFocus(root: HTMLElement | null, focusedId: string | null) {
+function applyDonutFocus(
+  root: HTMLElement | null,
+  focusedId: string | null,
+  activeId: string | null,
+) {
   if (!root) {
     return
   }
@@ -61,7 +65,7 @@ function applyDonutFocus(root: HTMLElement | null, focusedId: string | null) {
   root.classList.toggle("chart-focus-on", focusedId != null)
 
   for (const node of root.querySelectorAll<SVGElement>("[data-slice-id]")) {
-    const active = focusedId != null && node.dataset.sliceId === focusedId
+    const active = activeId != null && node.dataset.sliceId === activeId
     node.classList.add("chart-focus-target")
     node.classList.toggle("chart-focus-active", active)
     node.classList.remove("chart-focus-dimmed")
@@ -318,6 +322,7 @@ export function DonutCard({
   const { i18n, t } = useTranslation()
   const chartRef = useRef<HTMLDivElement>(null)
   const focusedIdRef = useRef<string | null>(null)
+  const activeIdRef = useRef<string | null>(null)
   const preparedRef = useRef<PreparedSlice[]>([])
   const hatchPrefix = useId().replace(/:/g, "")
   const preview = size === "small"
@@ -347,9 +352,12 @@ export function DonutCard({
 
   function handleLegendHover(id: string | null) {
     focusedIdRef.current = id
+    if (id != null) {
+      activeIdRef.current = id
+    }
     const root = chartRef.current
     stampDonutSliceIds(root, prepared)
-    applyDonutFocus(root, id)
+    applyDonutFocus(root, id, activeIdRef.current)
   }
 
   useLayoutEffect(() => {
@@ -360,7 +368,7 @@ export function DonutCard({
 
     const sync = () => {
       stampDonutSliceIds(root, preparedRef.current)
-      applyDonutFocus(root, focusedIdRef.current)
+      applyDonutFocus(root, focusedIdRef.current, activeIdRef.current)
     }
 
     sync()
