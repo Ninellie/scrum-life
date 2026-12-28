@@ -11,6 +11,8 @@ public class Project : IAuditable
 
     public string Name { get; set; } = string.Empty;
 
+    public string Color { get; set; } = string.Empty;
+
     public string? Description { get; set; }
 
     public Guid? CategoryId { get; set; }

@@ -182,9 +182,11 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
 
         builder.Entity<Project>(project =>
         {
-            project.ToTable("projects");
+            project.ToTable("projects", table =>
+                table.HasCheckConstraint("ck_projects_color", "color ~ '^#[0-9a-fA-F]{6}$'"));
             project.HasKey(p => p.Id);
             project.Property(p => p.Name).HasMaxLength(TaskRules.NameMaxLength).IsRequired();
+            project.Property(p => p.Color).HasMaxLength(7).IsRequired();
             project.Property(p => p.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
             project.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             project.HasOne(p => p.Category).WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);

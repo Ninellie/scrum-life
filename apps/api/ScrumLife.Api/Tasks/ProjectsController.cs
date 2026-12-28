@@ -90,6 +90,7 @@ public class ProjectsController : ApiControllerBase
         {
             UserId = userId,
             Name = request.Name.Trim(),
+            Color = request.Color,
             Description = TaskRules.NormalizeText(request.Description),
             CategoryId = request.CategoryId,
         };
@@ -128,6 +129,7 @@ public class ProjectsController : ApiControllerBase
         }
 
         project.Name = request.Name.Trim();
+        project.Color = request.Color;
         project.Description = TaskRules.NormalizeText(request.Description);
         project.CategoryId = request.CategoryId;
 
@@ -192,6 +194,6 @@ public class ProjectsController : ApiControllerBase
 
     private static ProjectDto ToDto(Project project, int usageCount)
     {
-        return new ProjectDto(project.Id, project.Name, project.Description, project.CategoryId, usageCount);
+        return new ProjectDto(project.Id, project.Name, project.Color, project.Description, project.CategoryId, usageCount);
     }
 }

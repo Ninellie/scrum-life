@@ -820,6 +820,12 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -860,7 +866,10 @@ namespace ScrumLife.Api.Data.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_projects_user_id");
 
-                    b.ToTable("projects", (string)null);
+                    b.ToTable("projects", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_projects_color", "color ~ '^#[0-9a-fA-F]{6}$'");
+                        });
                 });
 
             modelBuilder.Entity("ScrumLife.Api.Tasks.ProjectTask", b =>
