@@ -1,6 +1,6 @@
 export type ChartType = "line" | "bar" | "donut"
 export type XScale = "day" | "week" | "month"
-export type ChartSplit = "none" | "category"
+export type ChartSplit = "none" | "category" | "place"
 export type ChartSize = "small" | "medium" | "large"
 export type ChartCurve = "monotone" | "linear" | "natural" | "step"
 

@@ -262,6 +262,7 @@ export const en = {
       label: "Split",
       none: "Don't split",
       category: "By category",
+      place: "By place",
     },
     curve: {
       label: "Style",

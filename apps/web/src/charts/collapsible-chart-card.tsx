@@ -24,7 +24,6 @@ import {
 import { cn } from "cn"
 
 const SCALES: XScale[] = ["day", "week", "month"]
-const SPLITS: ChartSplit[] = ["none", "category"]
 const CURVES: ChartCurve[] = ["monotone", "linear", "natural", "step"]
 const SIZES: { size: ChartSize; icon: typeof Minimize2Icon }[] = [
   { size: "small", icon: Minimize2Icon },
@@ -40,6 +39,7 @@ type CollapsibleChartCardProps = {
   canReorder: boolean
   dragging: boolean
   canSplit: boolean
+  splits: ChartSplit[]
   onChangeSize: (size: ChartSize) => void
   onRemove: () => void
   onChangeScale: (scale: XScale) => void
@@ -75,6 +75,7 @@ export function CollapsibleChartCard({
   canReorder,
   dragging,
   canSplit,
+  splits,
   onChangeSize,
   onRemove,
   onChangeScale,
@@ -189,7 +190,7 @@ export function CollapsibleChartCard({
                     value={chart.split ?? "none"}
                     onValueChange={(value) => onChangeSplit(value as ChartSplit)}
                   >
-                    {SPLITS.map((split) => (
+                    {splits.map((split) => (
                       <DropdownMenuRadioItem key={split} value={split}>
                         {t(`charts.split.${split}`)}
                       </DropdownMenuRadioItem>

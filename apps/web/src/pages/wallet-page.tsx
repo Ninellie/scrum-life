@@ -16,7 +16,7 @@ import { useBudgetSummary, useCategories, usePlaces, useTransactions } from "@/b
 import type { WalletChartContext } from "@/charts/catalog-wallet"
 import { ChartView } from "@/charts/chart-view"
 import { ChartsPanel } from "@/charts/charts-panel"
-import type { ChartCurve, ChartPresetItem, ChartSize, XScale } from "@/charts/types"
+import type { ChartCurve, ChartPresetItem, ChartSize, ChartSplit, XScale } from "@/charts/types"
 import {
   activeViewOf,
   normalizeCharts,
@@ -99,10 +99,12 @@ export function WalletPage() {
       period: resolved.period,
       categoryNames,
       placeNames,
+      categoryOrder: (categories.data ?? []).map((category) => category.id!),
+      placeOrder: (places.data ?? []).map((place) => place.id!),
       categoryColor,
       noPlaceLabel: t("budget.picker.noPlace"),
     }),
-    [summary.data, resolved.period, categoryNames, placeNames, categoryColor, t]
+    [summary.data, resolved.period, categoryNames, placeNames, categories.data, places.data, categoryColor, t]
   )
 
   function persist(nextCharts: ChartPresetItem[], nextFilters: StoredWalletFilters) {
@@ -185,6 +187,9 @@ export function WalletPage() {
           }
           onChangeShowValues={(id, showValues: boolean) =>
             updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, showValues } : chart)))
+          }
+          onChangeSplit={(id, split: ChartSplit) =>
+            updateCharts(charts.map((chart) => (chart.id === id ? { ...chart, split } : chart)))
           }
         />
       )}

@@ -20,6 +20,10 @@ public record PlaceTotalDto(Guid? PlaceId, CategoryType Type, decimal Total);
 
 public record DayTotalDto(DateOnly Date, decimal Total, decimal Income, decimal Expense);
 
+public record CategoryDayTotalDto(DateOnly Date, Guid CategoryId, decimal Income, decimal Expense);
+
+public record PlaceDayTotalDto(DateOnly Date, Guid? PlaceId, decimal Income, decimal Expense);
+
 public record BudgetSummaryDto(
     decimal Income,
     decimal Expense,
@@ -27,6 +31,8 @@ public record BudgetSummaryDto(
     IReadOnlyList<CategoryTotalDto> Categories,
     IReadOnlyList<PlaceTotalDto> Places,
     IReadOnlyList<DayTotalDto> Days,
+    IReadOnlyList<CategoryDayTotalDto> CategoryDays,
+    IReadOnlyList<PlaceDayTotalDto> PlaceDays,
     decimal OpeningBalance);
 
 public record ImportErrorDto(int Row, string Field, string Message);

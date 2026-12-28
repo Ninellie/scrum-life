@@ -10,6 +10,7 @@ import {
 import {
   buildWalletSeries,
   buildWalletSlices,
+  buildWalletSplitSeries,
   type WalletChartContext,
 } from "@/charts/catalog-wallet"
 import { DaySeriesCard } from "@/charts/day-series-card"
@@ -99,6 +100,28 @@ export function ChartView(props: ChartViewProps) {
     )
   }
 
+  const format = (value: number) => formatAmount(value, i18n.language)
+  if (
+    chart.type === "line" &&
+    (chart.split === "category" || chart.split === "place") &&
+    chart.metric !== "balance"
+  ) {
+    const lines = buildWalletSplitSeries(chart.metric, chart.split, props.context, scale)
+    const points = lines[0]?.points ?? []
+    return (
+      <DaySeriesCard
+        chartType={chart.type}
+        points={points}
+        lines={lines}
+        scale={scale}
+        size={size}
+        curve={curve}
+        showValues={showValues}
+        format={format}
+      />
+    )
+  }
+
   const points = buildWalletSeries(chart.metric, props.context, scale)
   return (
     <DaySeriesCard
@@ -108,7 +131,7 @@ export function ChartView(props: ChartViewProps) {
       size={size}
       curve={curve}
       showValues={showValues}
-      format={(value) => formatAmount(value, i18n.language)}
+      format={format}
     />
   )
 }

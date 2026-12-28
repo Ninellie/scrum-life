@@ -1,7 +1,7 @@
 import { fillDays, runningBalance, type Period } from "@/budget/filters"
 import type { components } from "@/api/schema"
 import { aggregateByScale } from "@/charts/aggregate"
-import type { MetricDescriptor, SeriesPoint, SliceDatum, XScale } from "@/charts/types"
+import type { MetricDescriptor, SeriesLine, SeriesPoint, SliceDatum, XScale } from "@/charts/types"
 import { CATEGORY_PALETTE, NEUTRAL_COLOR } from "@/lib/category-colors"
 
 export type BudgetSummary = components["schemas"]["BudgetSummaryDto"]
@@ -22,6 +22,8 @@ export type WalletChartContext = {
   period: Period
   categoryNames: Map<string, string>
   placeNames: Map<string, string>
+  categoryOrder: string[]
+  placeOrder: string[]
   categoryColor: (id: string) => string
   noPlaceLabel: string
 }
@@ -55,6 +57,95 @@ export function buildWalletSeries(
     context.period
   )
   return aggregateByScale(points, scale, "sum")
+}
+
+function splitDayValue(metric: string, row: { income?: number; expense?: number }) {
+  if (metric === "expense") {
+    return row.expense ?? 0
+  }
+  if (metric === "income") {
+    return row.income ?? 0
+  }
+  return (row.income ?? 0) - (row.expense ?? 0)
+}
+
+function placeKey(placeId: string | null | undefined) {
+  return placeId ?? "none"
+}
+
+export function buildWalletSplitSeries(
+  metric: string,
+  split: "category" | "place",
+  context: WalletChartContext,
+  scale: XScale
+): SeriesLine[] {
+  const totals = new Map<string, Map<string, number>>()
+  const rows =
+    split === "category"
+      ? (context.summary?.categoryDays ?? []).map((row) => ({
+          id: row.categoryId!,
+          date: row.date!,
+          value: splitDayValue(metric, row),
+        }))
+      : (context.summary?.placeDays ?? []).map((row) => ({
+          id: placeKey(row.placeId),
+          date: row.date!,
+          value: splitDayValue(metric, row),
+        }))
+
+  for (const row of rows) {
+    const byDate = totals.get(row.id) ?? new Map<string, number>()
+    byDate.set(row.date, (byDate.get(row.date) ?? 0) + row.value)
+    totals.set(row.id, byDate)
+  }
+
+  const preferred = split === "category" ? context.categoryOrder : context.placeOrder
+  const orderedIds = [
+    ...preferred.filter((id) => totals.has(id)),
+    ...[...totals.keys()].filter((id) => id !== "none" && !preferred.includes(id)),
+    ...(totals.has("none") ? ["none"] : []),
+  ]
+  const placeIds = [
+    ...new Set((context.summary?.placeDays ?? []).map((row) => placeKey(row.placeId))),
+  ]
+  const placeColor = (id: string) =>
+    id === "none" ? NEUTRAL_COLOR : CATEGORY_PALETTE[placeIds.indexOf(id) % CATEGORY_PALETTE.length]
+  const dayAxis = filled(
+    (context.summary?.days ?? []).map((day) => ({ date: day.date, total: 0 })),
+    context.period
+  )
+
+  return orderedIds.flatMap((id) => {
+    const byDate = totals.get(id)!
+    const daily = dayAxis.map((point) => ({
+      date: point.date,
+      value: byDate.get(point.date) ?? 0,
+    }))
+    const points = aggregateByScale(daily, scale, "sum")
+    if (points.every((point) => point.value === 0)) {
+      return []
+    }
+
+    if (split === "category") {
+      return [
+        {
+          id,
+          name: context.categoryNames.get(id) ?? "…",
+          color: context.categoryColor(id),
+          points,
+        },
+      ]
+    }
+
+    return [
+      {
+        id,
+        name: id === "none" ? context.noPlaceLabel : (context.placeNames.get(id) ?? "…"),
+        color: placeColor(id),
+        points,
+      },
+    ]
+  })
 }
 
 type NamedTotal = {

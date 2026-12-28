@@ -3440,8 +3440,20 @@ export interface components {
             categories?: components["schemas"]["CategoryTotalDto"][] | null;
             places?: components["schemas"]["PlaceTotalDto"][] | null;
             days?: components["schemas"]["DayTotalDto"][] | null;
+            categoryDays?: components["schemas"]["CategoryDayTotalDto"][] | null;
+            placeDays?: components["schemas"]["PlaceDayTotalDto"][] | null;
             /** Format: double */
             openingBalance?: number;
+        };
+        CategoryDayTotalDto: {
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
         };
         CategoryDto: {
             /** Format: uuid */
@@ -3567,6 +3579,16 @@ export interface components {
         PlaceRequest: {
             name?: string | null;
             description?: string | null;
+        };
+        PlaceDayTotalDto: {
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            placeId?: string | null;
+            /** Format: double */
+            income?: number;
+            /** Format: double */
+            expense?: number;
         };
         PlaceTotalDto: {
             /** Format: uuid */

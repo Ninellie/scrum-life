@@ -31,8 +31,9 @@ public static class ChartSplits
 {
     public const string None = "none";
     public const string Category = "category";
+    public const string Place = "place";
 
-    public static readonly IReadOnlyList<string> All = [None, Category];
+    public static readonly IReadOnlyList<string> All = [None, Category, Place];
 }
 
 public static class ChartSizes

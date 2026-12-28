@@ -374,7 +374,12 @@ export function ChartsPanel({
           dragging={drag?.id === chart.id}
           onChangeSize={(size) => onChangeSize(chart.id, size)}
           onRemove={() => onRemove(chart.id)}
-          canSplit={page === "stats" && chart.type === "line" && Boolean(onChangeSplit)}
+          canSplit={
+            chart.type === "line" &&
+            Boolean(onChangeSplit) &&
+            (page === "stats" || chart.metric !== "balance")
+          }
+          splits={page === "wallet" ? ["none", "category", "place"] : ["none", "category"]}
           onChangeScale={(scale) => onChangeScale(chart.id, scale)}
           onChangeCurve={(curve) => onChangeCurve(chart.id, curve)}
           onChangeShowValues={(showValues) => onChangeShowValues(chart.id, showValues)}

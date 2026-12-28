@@ -270,6 +270,7 @@ export const ru = {
       label: "Разделение",
       none: "Не разделять",
       category: "По категориям",
+      place: "По местам",
     },
     curve: {
       label: "Стиль",

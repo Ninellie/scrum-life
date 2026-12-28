@@ -26,7 +26,7 @@ export type PagePresetSnapshot<TFilters = unknown> = {
 
 const CHART_TYPES: readonly ChartType[] = ["line", "bar", "donut"]
 const X_SCALES: readonly XScale[] = ["day", "week", "month"]
-const CHART_SPLITS: readonly ChartSplit[] = ["none", "category"]
+const CHART_SPLITS: readonly ChartSplit[] = ["none", "category", "place"]
 const CHART_SIZES: readonly ChartSize[] = ["small", "medium", "large"]
 const CHART_CURVES: readonly ChartCurve[] = ["monotone", "linear", "natural", "step"]
 

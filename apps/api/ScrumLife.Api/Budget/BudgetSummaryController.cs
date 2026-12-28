@@ -58,11 +58,11 @@ public class BudgetSummaryController : ApiControllerBase
     }
 
     /// <summary>
-    /// Returns income, expense, balance, per-category totals, per-place totals and per-day totals
-    /// (net, income, expense) of the current user for the filtered transactions. Without filters it
-    /// covers all time. Days without transactions are omitted. OpeningBalance is the net total
-    /// (income minus expense) of the transactions that match the category, place and type filters
-    /// and are dated before 'from'.
+    /// Returns income, expense, balance, per-category totals, per-place totals, per-day totals
+    /// (net, income, expense), per-day per-category totals and per-day per-place totals of the
+    /// current user for the filtered transactions. Without filters it covers all time. Days without
+    /// transactions are omitted. OpeningBalance is the net total (income minus expense) of the
+    /// transactions that match the category, place and type filters and are dated before 'from'.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<BudgetSummaryDto>(StatusCodes.Status200OK)]
@@ -100,6 +100,40 @@ public class BudgetSummaryController : ApiControllerBase
             .OrderBy(day => day.Date)
             .ToList();
 
+        var categoryDaily = await transactions
+            .GroupBy(t => new { t.Date, t.CategoryId, t.Category.Type })
+            .Select(g => new { g.Key.Date, g.Key.CategoryId, g.Key.Type, Total = g.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+
+        var categoryDays = categoryDaily
+            .GroupBy(row => new { row.Date, row.CategoryId })
+            .Select(group =>
+            {
+                var income = group.Where(row => row.Type == CategoryType.Income).Sum(row => row.Total);
+                var expense = group.Where(row => row.Type == CategoryType.Expense).Sum(row => row.Total);
+                return new CategoryDayTotalDto(group.Key.Date, group.Key.CategoryId, income, expense);
+            })
+            .OrderBy(row => row.Date)
+            .ThenBy(row => row.CategoryId)
+            .ToList();
+
+        var placeDaily = await transactions
+            .GroupBy(t => new { t.Date, t.PlaceId, t.Category.Type })
+            .Select(g => new { g.Key.Date, g.Key.PlaceId, g.Key.Type, Total = g.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+
+        var placeDays = placeDaily
+            .GroupBy(row => new { row.Date, row.PlaceId })
+            .Select(group =>
+            {
+                var income = group.Where(row => row.Type == CategoryType.Income).Sum(row => row.Total);
+                var expense = group.Where(row => row.Type == CategoryType.Expense).Sum(row => row.Total);
+                return new PlaceDayTotalDto(group.Key.Date, group.Key.PlaceId, income, expense);
+            })
+            .OrderBy(row => row.Date)
+            .ThenBy(row => row.PlaceId)
+            .ToList();
+
         var income = totals.Where(t => t.Type == CategoryType.Income).Sum(t => t.Total);
         var expense = totals.Where(t => t.Type == CategoryType.Expense).Sum(t => t.Total);
         var openingBalance = 0m;
@@ -114,6 +148,15 @@ public class BudgetSummaryController : ApiControllerBase
             openingBalance = before.Sum(row => row.Type == CategoryType.Income ? row.Total : -row.Total);
         }
 
-        return Ok(new BudgetSummaryDto(income, expense, income - expense, totals, places, days, openingBalance));
+        return Ok(new BudgetSummaryDto(
+            income,
+            expense,
+            income - expense,
+            totals,
+            places,
+            days,
+            categoryDays,
+            placeDays,
+            openingBalance));
     }
 }
