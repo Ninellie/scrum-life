@@ -583,6 +583,105 @@ namespace ScrumLife.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ScrumLife.Api.Sprints.Goal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<Guid>("SprintId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sprint_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goals");
+
+                    b.HasIndex("SprintId")
+                        .HasDatabaseName("ix_goals_sprint_id");
+
+                    b.HasIndex("UserId", "SprintId")
+                        .HasDatabaseName("ix_goals_user_id_sprint_id");
+
+                    b.ToTable("goals", (string)null);
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Sprints.GoalTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goal_templates");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_goal_templates_user_id");
+
+                    b.ToTable("goal_templates", (string)null);
+                });
+
             modelBuilder.Entity("ScrumLife.Api.Sprints.Sprint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -601,6 +700,11 @@ namespace ScrumLife.Api.Data.Migrations
                     b.Property<DateOnly>("EndDate")
                         .HasColumnType("date")
                         .HasColumnName("end_date");
+
+                    b.Property<decimal>("PlannedBudget")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("planned_budget");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
@@ -629,6 +733,8 @@ namespace ScrumLife.Api.Data.Migrations
                             t.HasCheckConstraint("ck_sprints_dates", "end_date >= start_date");
 
                             t.HasCheckConstraint("ck_sprints_ends_on_sunday", "extract(isodow from end_date) = 7");
+
+                            t.HasCheckConstraint("ck_sprints_planned_budget", "planned_budget >= 0");
 
                             t.HasCheckConstraint("ck_sprints_starts_on_monday", "extract(isodow from start_date) = 1");
                         });
@@ -1084,6 +1190,33 @@ namespace ScrumLife.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_settings_users_user_id");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Sprints.Goal", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Sprints.Sprint", null)
+                        .WithMany()
+                        .HasForeignKey("SprintId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goals_sprints_sprint_id");
+
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goals_users_user_id");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Sprints.GoalTemplate", b =>
+                {
+                    b.HasOne("ScrumLife.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goal_templates_users_user_id");
                 });
 
             modelBuilder.Entity("ScrumLife.Api.Sprints.Sprint", b =>

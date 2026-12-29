@@ -12,6 +12,8 @@ public class Sprint : IAuditable
 
     public DateOnly EndDate { get; set; }
 
+    public decimal PlannedBudget { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

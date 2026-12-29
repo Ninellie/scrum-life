@@ -28,6 +28,10 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
 
     public DbSet<Sprint> Sprints => Set<Sprint>();
 
+    public DbSet<Goal> Goals => Set<Goal>();
+
+    public DbSet<GoalTemplate> GoalTemplates => Set<GoalTemplate>();
+
     public DbSet<UserSettings> Settings => Set<UserSettings>();
 
     public DbSet<Category> Categories => Set<Category>();
@@ -97,11 +101,34 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
                 table.HasCheckConstraint("ck_sprints_dates", "end_date >= start_date");
                 table.HasCheckConstraint("ck_sprints_starts_on_monday", "extract(isodow from start_date) = 1");
                 table.HasCheckConstraint("ck_sprints_ends_on_sunday", "extract(isodow from end_date) = 7");
+                table.HasCheckConstraint("ck_sprints_planned_budget", "planned_budget >= 0");
             });
             sprint.HasKey(s => s.Id);
+            sprint.Property(s => s.PlannedBudget).HasPrecision(18, 2);
             sprint.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
             sprint.HasIndex(s => new { s.UserId, s.StartDate });
             sprint.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
+        });
+
+        builder.Entity<Goal>(goal =>
+        {
+            goal.ToTable("goals");
+            goal.HasKey(g => g.Id);
+            goal.Property(g => g.Name).HasMaxLength(GoalRules.NameMaxLength).IsRequired();
+            goal.HasOne<AppUser>().WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Cascade);
+            goal.HasOne<Sprint>().WithMany().HasForeignKey(g => g.SprintId).OnDelete(DeleteBehavior.Cascade);
+            goal.HasIndex(g => new { g.UserId, g.SprintId });
+            goal.HasQueryFilter(g => CurrentUserIsAdmin || g.UserId == CurrentUserId);
+        });
+
+        builder.Entity<GoalTemplate>(template =>
+        {
+            template.ToTable("goal_templates");
+            template.HasKey(t => t.Id);
+            template.Property(t => t.Name).HasMaxLength(GoalRules.NameMaxLength).IsRequired();
+            template.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            template.HasIndex(t => t.UserId);
+            template.HasQueryFilter(t => CurrentUserIsAdmin || t.UserId == CurrentUserId);
         });
 
         builder.Entity<Category>(category =>
