@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -154,6 +155,12 @@ function insertLineStyle(root: HTMLElement, insert: InsertAt | null) {
   }
 }
 
+function sameInsert(a: InsertAt | null, b: InsertAt | null) {
+  if (!a || !b) return a === b
+  if ("end" in a || "end" in b) return "end" in a && "end" in b
+  return a.id === b.id && a.before === b.before
+}
+
 function scrollParent(node: HTMLElement | null) {
   let current = node?.parentElement ?? null
   while (current) {
@@ -181,6 +188,7 @@ export function ChartsPanel({
 }: ChartsPanelProps) {
   const { t } = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
+  const ghostRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [line, setLine] = useState<{
     left: number
@@ -230,18 +238,19 @@ export function ChartsPanel({
         }
       }
 
+      // The ghost follows the pointer directly, without a React render.
+      if (ghostRef.current) {
+        ghostRef.current.style.left = `${event.clientX + 12}px`
+        ghostRef.current.style.top = `${event.clientY + 12}px`
+      }
+
       setDrag((current) => {
         if (!current) {
           return current
         }
 
         const insert = pickInsert(root, event.clientX, event.clientY, current.id)
-        return {
-          ...current,
-          pointerX: event.clientX,
-          pointerY: event.clientY,
-          insert,
-        }
+        return sameInsert(insert, current.insert) ? current : { ...current, insert }
       })
     }
 
@@ -357,6 +366,18 @@ export function ChartsPanel({
     setLine(insertLineStyle(root, drag.insert))
   }, [drag])
 
+  // Same element references while dragging, so React skips re-rendering the charts.
+  const bodies = useMemo(
+    () =>
+      new Map(
+        charts.map((chart) => [
+          chart.id,
+          renderChart(chart, chart.size === "small" ? "preview" : "full"),
+        ])
+      ),
+    [charts, renderChart]
+  )
+
   if (charts.length === 0) {
     return null
   }
@@ -387,7 +408,7 @@ export function ChartsPanel({
           onGripPointerDown={(event) => startPointerDrag(chart, event)}
           onGripKeyDown={(event) => onGripKeyDown(chart, event)}
         >
-          {renderChart(chart, chart.size === "small" ? "preview" : "full")}
+          {bodies.get(chart.id)}
         </CollapsibleChartCard>
       ))}
       {line ? (
@@ -399,6 +420,7 @@ export function ChartsPanel({
       {drag && draggingChart && !drag.keyboard
         ? createPortal(
             <div
+              ref={ghostRef}
               className="pointer-events-none fixed z-50 rounded-lg bg-popover px-3 py-1.5 text-sm shadow-lg ring-1 ring-foreground/10"
               style={{ left: drag.pointerX + 12, top: drag.pointerY + 12 }}
             >
