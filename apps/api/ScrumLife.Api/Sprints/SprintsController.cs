@@ -181,6 +181,10 @@ public class SprintsController : ApiControllerBase
 
         sprint.StartDate = request.StartDate;
         sprint.EndDate = request.EndDate;
+        if (request.PlannedBudget is { } plannedBudget)
+        {
+            sprint.PlannedBudget = plannedBudget;
+        }
 
         try
         {
@@ -234,6 +238,6 @@ public class SprintsController : ApiControllerBase
 
     private static SprintDto ToDto(Sprint sprint)
     {
-        return new SprintDto(sprint.Id, sprint.UserId, sprint.StartDate, sprint.EndDate);
+        return new SprintDto(sprint.Id, sprint.UserId, sprint.StartDate, sprint.EndDate, sprint.PlannedBudget);
     }
 }
