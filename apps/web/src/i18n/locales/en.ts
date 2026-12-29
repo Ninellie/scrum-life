@@ -17,6 +17,7 @@ export const en = {
   },
   sprints: {
     create: "Create sprint",
+    current: "Current",
     settings: "Sprint settings",
     timeline: "Sprint timeline",
     interval: "Sprint interval",
@@ -26,6 +27,12 @@ export const en = {
     noCurrentTitle: "There is no active sprint",
     noCurrentDescription: "Create the next sprint to get started",
     dayOf: "Day {{day}} of {{total}}",
+    daysPanel: "Sprint days",
+    dayKind: {
+      past: "{{date}}, past",
+      current: "{{date}}, today",
+      future: "{{date}}, upcoming",
+    },
     status: {
       current: "Current",
       upcoming: "Upcoming",

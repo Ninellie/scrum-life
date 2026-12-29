@@ -34,6 +34,30 @@ export function diffDays(from: string, to: string) {
   return Math.round((toUtcDate(to).getTime() - toUtcDate(from).getTime()) / MS_PER_DAY)
 }
 
+export function sprintDistanceDays(sprint: Sprint, today: string) {
+  if (today < sprint.startDate!) {
+    return diffDays(today, sprint.startDate!)
+  }
+
+  if (today > sprint.endDate!) {
+    return diffDays(sprint.endDate!, today)
+  }
+
+  return 0
+}
+
+export function closestSprint(first: Sprint | null, second: Sprint | null, today: string) {
+  if (!first) {
+    return second
+  }
+
+  if (!second) {
+    return first
+  }
+
+  return sprintDistanceDays(first, today) <= sprintDistanceDays(second, today) ? first : second
+}
+
 export function addDays(date: string, days: number) {
   return new Date(toUtcDate(date).getTime() + days * MS_PER_DAY)
     .toISOString()

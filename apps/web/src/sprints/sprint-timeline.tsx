@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 import {
   addDays,
   diffDays,
-  formatSprintDate,
   formatSprintMonth,
   formatSprintRange,
   getSprintLengthDays,
@@ -16,7 +15,7 @@ import {
 import type { Sprint } from "@/sprints/use-sprints"
 
 const DAY_PX = 28
-const PAD_DAYS = 28
+const PAD_DAYS = 150
 const DRAG_THRESHOLD_PX = 4
 const LOAD_MORE_PX = 240
 
@@ -34,6 +33,8 @@ function eachDay(from: string, to: string) {
 
 type SprintTimelineProps = {
   sprints: Sprint[]
+  selectedId?: string
+  centerNonce?: number
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
@@ -41,6 +42,8 @@ type SprintTimelineProps = {
 
 export function SprintTimeline({
   sprints,
+  selectedId,
+  centerNonce = 0,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -70,6 +73,10 @@ export function SprintTimeline({
   const trackWidth = days.length * DAY_PX
   const todayOffset = diffDays(rangeStart, today)
 
+  function centerTimeline(node: HTMLDivElement) {
+    node.scrollLeft = Math.max(0, todayOffset * DAY_PX + DAY_PX / 2 - node.clientWidth / 2)
+  }
+
   useLayoutEffect(() => {
     const node = scrollRef.current
     if (!node) {
@@ -85,10 +92,19 @@ export function SprintTimeline({
 
     rangeStartRef.current = rangeStart
     if (!centeredRef.current) {
-      node.scrollLeft = Math.max(0, todayOffset * DAY_PX - node.clientWidth / 2)
+      centerTimeline(node)
       centeredRef.current = true
     }
   }, [rangeStart, todayOffset])
+
+  useLayoutEffect(() => {
+    const node = scrollRef.current
+    if (!node || centerNonce === 0) {
+      return
+    }
+
+    centerTimeline(node)
+  }, [centerNonce, todayOffset])
 
   useEffect(() => {
     const node = scrollRef.current
@@ -172,7 +188,7 @@ export function SprintTimeline({
   return (
     <div
       ref={scrollRef}
-      className="w-full min-w-0 cursor-grab overflow-x-auto overflow-y-hidden active:cursor-grabbing"
+      className="w-full min-w-0 cursor-grab overflow-x-auto overflow-y-hidden [scrollbar-width:none] active:cursor-grabbing [&::-webkit-scrollbar]:hidden"
       aria-label={t("sprints.timeline")}
       onScroll={maybeLoadMore}
       onPointerDown={handlePointerDown}
@@ -190,12 +206,12 @@ export function SprintTimeline({
       }}
     >
       <div className="relative select-none" style={{ width: trackWidth }}>
-        <div className="relative h-6">
+        <div className="relative h-4">
           {days.map((date, index) =>
             date.endsWith("-01") || index === 0 ? (
               <span
                 key={`month-${date}`}
-                className="absolute top-0 text-xs text-muted-foreground"
+                className="absolute top-0 text-[10px] leading-4 text-muted-foreground"
                 style={{ left: index * DAY_PX }}
               >
                 {formatSprintMonth(date, i18n.language)}
@@ -203,7 +219,7 @@ export function SprintTimeline({
             ) : null
           )}
         </div>
-        <div className="relative h-24">
+        <div className="relative h-7">
           {days.map((date, index) => {
             const monday = utcWeekday(date) === 1
             return (
@@ -214,48 +230,44 @@ export function SprintTimeline({
                   monday ? "border-border" : "border-border/40"
                 )}
                 style={{ left: index * DAY_PX, width: DAY_PX }}
-              >
-                {monday ? (
-                  <span className="absolute top-0 left-1 whitespace-nowrap text-[10px] text-muted-foreground">
-                    {formatSprintDate(date, i18n.language)}
-                  </span>
-                ) : null}
-              </div>
+              />
             )
           })}
-          <div
-            className="absolute top-0 bottom-0 z-10 w-px bg-primary"
-            style={{ left: todayOffset * DAY_PX + DAY_PX / 2 }}
-          />
           {ordered.map((sprint) => {
             const offset = diffDays(rangeStart, sprint.startDate!)
             const length = getSprintLengthDays(sprint)
             const current = getSprintStatus(sprint) === "current"
+            const selected =
+              sprint.id === selectedId || (selectedId === "current" && current)
+            const range = formatSprintRange(sprint, i18n.language)
 
             return (
               <Link
                 key={sprint.id}
                 to={`/sprints/${sprint.id}`}
                 draggable={false}
-                aria-label={formatSprintRange(sprint, i18n.language)}
+                aria-label={range}
+                aria-current={selected ? "page" : undefined}
                 className={cn(
-                  "absolute top-7 bottom-2 z-20 flex min-w-0 flex-col justify-between overflow-hidden rounded-xl bg-card px-2 py-1.5 text-xs shadow-md ring-1 ring-foreground/10 transition-colors hover:bg-muted",
-                  current && "bg-primary/15 ring-primary/40 hover:bg-primary/20"
+                  "absolute top-0.5 bottom-0.5 z-20 flex min-w-0 items-center overflow-hidden rounded-md px-1.5 text-[10px] leading-none transition-colors",
+                  current
+                    ? "bg-primary/20 text-primary hover:bg-primary/25"
+                    : "bg-card hover:bg-muted",
+                  selected && "z-[25] overflow-visible ring-2 ring-primary"
                 )}
                 style={{
                   left: offset * DAY_PX,
                   width: length * DAY_PX,
                 }}
               >
-                <span className="truncate font-medium">
-                  {formatSprintDate(sprint.startDate!, i18n.language)}
-                </span>
-                <span className="truncate text-muted-foreground">
-                  {formatSprintDate(sprint.endDate!, i18n.language)}
-                </span>
+                <span className="truncate font-medium">{range}</span>
               </Link>
             )
           })}
+          <div
+            className="pointer-events-none absolute top-0 bottom-0 z-30 w-px bg-destructive"
+            style={{ left: todayOffset * DAY_PX + DAY_PX / 2 }}
+          />
         </div>
       </div>
     </div>

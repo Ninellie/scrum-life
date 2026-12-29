@@ -17,6 +17,7 @@ export const ru = {
   },
   sprints: {
     create: "Создать спринт",
+    current: "Current",
     settings: "Настройки спринтов",
     timeline: "Таймлайн спринтов",
     interval: "Интервал спринта",
@@ -26,6 +27,12 @@ export const ru = {
     noCurrentTitle: "Сейчас нет активного спринта",
     noCurrentDescription: "Создайте следующий спринт, чтобы начать",
     dayOf: "День {{day}} из {{total}}",
+    daysPanel: "Дни спринта",
+    dayKind: {
+      past: "{{date}}, прошедший",
+      current: "{{date}}, сегодня",
+      future: "{{date}}, впереди",
+    },
     status: {
       current: "Текущий",
       upcoming: "Предстоящий",

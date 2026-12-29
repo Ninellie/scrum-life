@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ApiError, unwrap } from "@/api/api-error"
 import { api } from "@/api/client"
@@ -49,10 +49,12 @@ async function fetchSprint(id: string, date?: string): Promise<Sprint | null> {
 }
 
 /** `date` (yyyy-MM-dd) picks the sprint covering that local date when `id` is "current". */
-export function useSprint(id: string, date?: string) {
+export function useSprint(id: string, date?: string, enabled = true) {
   return useQuery({
     queryKey: date ? [...sprintKeys.detail(id), date] : sprintKeys.detail(id),
     queryFn: () => fetchSprint(id, date),
+    enabled,
+    placeholderData: keepPreviousData,
   })
 }
 

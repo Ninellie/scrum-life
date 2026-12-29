@@ -4,7 +4,6 @@ import { RequireAuth, RequireGuest } from "@/auth/auth-routes"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AuthPage } from "@/pages/auth-page"
 import { EventsPage } from "@/pages/events-page"
-import { SprintPage } from "@/pages/sprint-page"
 import { SprintsPage } from "@/pages/sprints-page"
 import { StatsPage } from "@/pages/stats-page"
 import { WalletPage } from "@/pages/wallet-page"
@@ -27,7 +26,7 @@ export function App() {
             <Route path="stats" element={<StatsPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="sprints" element={<SprintsPage />} />
-            <Route path="sprints/:id" element={<SprintPage />} />
+            <Route path="sprints/:id" element={<SprintsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
