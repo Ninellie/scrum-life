@@ -1100,7 +1100,7 @@ export interface paths {
                     cursor?: string;
                     /** @description Page size. Default 20, maximum 100. */
                     limit?: number;
-                    /** @description Sort by name: name (default) or -name. */
+                    /** @description Sort by order: -order (default, newest first) or order. */
                     sort?: string;
                     /** @description Only milestones of this project. */
                     "filter[projectId]"?: string;
@@ -4913,6 +4913,8 @@ export interface components {
             projectId?: string;
             name?: string | null;
             description?: string | null;
+            /** Format: int32 */
+            order?: number;
             /** Format: int32 */
             usageCount?: number;
         };

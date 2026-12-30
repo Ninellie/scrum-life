@@ -89,7 +89,7 @@ async function fetchAllMilestones() {
   do {
     const page = await unwrap(
       api.GET("/api/milestones", {
-        params: { query: { cursor, limit: PAGE_SIZE, sort: "name" } },
+        params: { query: { cursor, limit: PAGE_SIZE, sort: "-order" } },
       })
     )
     items.push(...(page.items ?? []))

@@ -230,6 +230,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
             milestone.HasOne<AppUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
             milestone.HasOne(m => m.Project).WithMany().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
             milestone.HasIndex(m => new { m.UserId, m.ProjectId });
+            milestone.HasIndex(m => new { m.ProjectId, m.Order }).IsUnique();
             milestone.HasQueryFilter(m => CurrentUserIsAdmin || m.UserId == CurrentUserId);
         });
 

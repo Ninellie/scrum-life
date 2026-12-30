@@ -40,9 +40,9 @@ public class ListMilestonesQuery
     [FromQuery(Name = "limit")]
     public int Limit { get; set; } = PageRules.DefaultLimit;
 
-    /// <summary>Sort by name: name (default) or -name.</summary>
+    /// <summary>Sort by order: -order (default, newest first) or order.</summary>
     [FromQuery(Name = "sort")]
-    public string Sort { get; set; } = "name";
+    public string Sort { get; set; } = "-order";
 
     /// <summary>Only milestones of this project.</summary>
     [FromQuery(Name = "filter[projectId]")]
@@ -54,9 +54,10 @@ public class ListMilestonesQueryValidator : AbstractValidator<ListMilestonesQuer
     public ListMilestonesQueryValidator()
     {
         RuleFor(q => q.Limit).ValidLimit();
-        RuleFor(q => q.Sort).Must(sort => sort is "name" or "-name")
-            .WithMessage("Sort must be one of: name, -name.");
-        RuleFor(q => q.Cursor).ValidCursor(cursor => Guid.TryParse(cursor.Key, out _));
+        RuleFor(q => q.Sort).Must(sort => sort is "order" or "-order")
+            .WithMessage("Sort must be one of: order, -order.");
+        RuleFor(q => q.Cursor).ValidCursor(cursor =>
+            int.TryParse(cursor.SortValue, out _) && Guid.TryParse(cursor.Key, out _));
     }
 }
 

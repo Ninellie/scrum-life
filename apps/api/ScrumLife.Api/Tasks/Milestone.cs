@@ -16,6 +16,8 @@ public class Milestone : IAuditable
 
     public string? Description { get; set; }
 
+    public int Order { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

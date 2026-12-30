@@ -26,7 +26,7 @@ public class MilestonesController : ApiControllerBase
     public async Task<IActionResult> List([FromQuery] ListMilestonesQuery query, CancellationToken cancellationToken)
     {
         var userId = _currentUser.UserId!.Value;
-        var descending = query.Sort == "-name";
+        var descending = query.Sort == "-order";
         var milestones = _db.Milestones.AsNoTracking().Where(m => m.UserId == userId);
 
         if (query.ProjectId is { } projectId)
@@ -37,27 +37,27 @@ public class MilestonesController : ApiControllerBase
         var cursor = CursorCodec.Decode(query.Cursor);
         if (cursor is not null)
         {
-            var name = cursor.SortValue;
+            var order = int.Parse(cursor.SortValue);
             var cursorId = Guid.Parse(cursor.Key);
             milestones = descending
                 ? milestones.Where(m =>
-                    string.Compare(m.Name ?? string.Empty, name) < 0
-                    || ((m.Name ?? string.Empty) == name && m.Id.CompareTo(cursorId) < 0))
+                    m.Order < order
+                    || (m.Order == order && m.Id.CompareTo(cursorId) < 0))
                 : milestones.Where(m =>
-                    string.Compare(m.Name ?? string.Empty, name) > 0
-                    || ((m.Name ?? string.Empty) == name && m.Id.CompareTo(cursorId) > 0));
+                    m.Order > order
+                    || (m.Order == order && m.Id.CompareTo(cursorId) > 0));
         }
 
         milestones = descending
-            ? milestones.OrderByDescending(m => m.Name ?? string.Empty).ThenByDescending(m => m.Id)
-            : milestones.OrderBy(m => m.Name ?? string.Empty).ThenBy(m => m.Id);
+            ? milestones.OrderByDescending(m => m.Order).ThenByDescending(m => m.Id)
+            : milestones.OrderBy(m => m.Order).ThenBy(m => m.Id);
 
         var rows = await milestones.Take(query.Limit + 1).ToListAsync(cancellationToken);
         var hasMore = rows.Count > query.Limit;
         var page = rows.Take(query.Limit).ToList();
 
         var nextCursor = hasMore
-            ? CursorCodec.Encode(new CursorValue(page[^1].Name ?? string.Empty, page[^1].Id.ToString()))
+            ? CursorCodec.Encode(new CursorValue(page[^1].Order.ToString(), page[^1].Id.ToString()))
             : null;
         var ids = page.Select(m => m.Id).ToList();
         var usage = await _db.Tasks.AsNoTracking()
@@ -84,7 +84,7 @@ public class MilestonesController : ApiControllerBase
         return Ok(ToDto(milestone, await CountUsageAsync(id, cancellationToken)));
     }
 
-    /// <summary>Creates a milestone in a project. The name is optional and not unique.</summary>
+    /// <summary>Creates a milestone in a project. The name is optional and not unique. The milestone gets the next order in the project.</summary>
     [HttpPost]
     [ProducesResponseType<MilestoneDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -103,6 +103,7 @@ public class MilestonesController : ApiControllerBase
             ProjectId = request.ProjectId,
             Name = TaskRules.NormalizeText(request.Name),
             Description = TaskRules.NormalizeText(request.Description),
+            Order = await NextOrderAsync(request.ProjectId, cancellationToken),
         };
         _db.Milestones.Add(milestone);
         await _db.SaveChangesAsync(cancellationToken);
@@ -110,7 +111,7 @@ public class MilestonesController : ApiControllerBase
         return CreatedAtAction(nameof(Get), new { id = milestone.Id }, ToDto(milestone, 0));
     }
 
-    /// <summary>Updates a milestone. The project cannot be changed while the milestone has tasks.</summary>
+    /// <summary>Updates a milestone. The project cannot be changed while the milestone has tasks. Moving to another project assigns the next order there.</summary>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<MilestoneDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -138,6 +139,11 @@ public class MilestonesController : ApiControllerBase
                 "The project of a milestone that has tasks cannot be changed.");
         }
 
+        if (milestone.ProjectId != request.ProjectId)
+        {
+            milestone.Order = await NextOrderAsync(request.ProjectId, cancellationToken);
+        }
+
         milestone.ProjectId = request.ProjectId;
         milestone.Name = TaskRules.NormalizeText(request.Name);
         milestone.Description = TaskRules.NormalizeText(request.Description);
@@ -161,6 +167,14 @@ public class MilestonesController : ApiControllerBase
         _db.Milestones.Remove(milestone);
         await _db.SaveChangesAsync(cancellationToken);
         return NoContent();
+    }
+
+    private async Task<int> NextOrderAsync(Guid projectId, CancellationToken cancellationToken)
+    {
+        var maxOrder = await _db.Milestones
+            .Where(m => m.ProjectId == projectId)
+            .MaxAsync(m => (int?)m.Order, cancellationToken);
+        return (maxOrder ?? 0) + 1;
     }
 
     private async Task<ObjectResult?> ResolveProjectAsync(
@@ -190,6 +204,7 @@ public class MilestonesController : ApiControllerBase
             milestone.ProjectId,
             milestone.Name,
             milestone.Description,
+            milestone.Order,
             usageCount);
     }
 }

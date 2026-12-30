@@ -887,6 +887,10 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("name");
 
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")
                         .HasColumnName("project_id");
@@ -906,8 +910,9 @@ namespace ScrumLife.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_milestones");
 
-                    b.HasIndex("ProjectId")
-                        .HasDatabaseName("ix_milestones_project_id");
+                    b.HasIndex("ProjectId", "Order")
+                        .IsUnique()
+                        .HasDatabaseName("ix_milestones_project_id_order");
 
                     b.HasIndex("UserId", "ProjectId")
                         .HasDatabaseName("ix_milestones_user_id_project_id");
