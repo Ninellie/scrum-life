@@ -240,7 +240,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
                     "ck_tasks_story_minutes",
                     $"story_minutes is null or (story_minutes between {TaskRules.MinStoryMinutes} and {TaskRules.MaxStoryMinutes})"));
             task.HasKey(t => t.Id);
-            task.Property(t => t.Name).HasMaxLength(TaskRules.NameMaxLength);
+            task.Property(t => t.Name).HasMaxLength(TaskRules.TaskNameMaxLength);
             task.Property(t => t.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
             task.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             task.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Cascade);

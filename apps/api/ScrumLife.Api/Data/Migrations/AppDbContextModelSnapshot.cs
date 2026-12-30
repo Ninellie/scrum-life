@@ -1015,8 +1015,8 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnName("milestone_id");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
                     b.Property<Guid>("ProjectId")

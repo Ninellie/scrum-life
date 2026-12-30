@@ -5,6 +5,7 @@ namespace ScrumLife.Api.Tasks;
 public static class TaskRules
 {
     public const int NameMaxLength = 64;
+    public const int TaskNameMaxLength = 200;
     public const int DescriptionMaxLength = 500;
     public const int MinStoryMinutes = 1;
     public const int MaxStoryMinutes = 1_000_000;
@@ -22,6 +23,13 @@ public static class TaskRules
         return rule
             .Must(name => name is null || name.Trim().Length <= NameMaxLength)
             .WithMessage($"Name must be at most {NameMaxLength} characters long.");
+    }
+
+    public static IRuleBuilderOptions<T, string?> ValidOptionalTaskName<T>(this IRuleBuilder<T, string?> rule)
+    {
+        return rule
+            .Must(name => name is null || name.Trim().Length <= TaskNameMaxLength)
+            .WithMessage($"Name must be at most {TaskNameMaxLength} characters long.");
     }
 
     public static IRuleBuilderOptions<T, string?> ValidDescription<T>(this IRuleBuilder<T, string?> rule)
