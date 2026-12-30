@@ -73,10 +73,6 @@ export function SprintTimeline({
   const trackWidth = days.length * DAY_PX
   const todayOffset = diffDays(rangeStart, today)
 
-  function centerTimeline(node: HTMLDivElement) {
-    node.scrollLeft = Math.max(0, todayOffset * DAY_PX + DAY_PX / 2 - node.clientWidth / 2)
-  }
-
   useLayoutEffect(() => {
     const node = scrollRef.current
     if (!node) {
@@ -92,7 +88,7 @@ export function SprintTimeline({
 
     rangeStartRef.current = rangeStart
     if (!centeredRef.current) {
-      centerTimeline(node)
+      node.scrollLeft = Math.max(0, todayOffset * DAY_PX + DAY_PX / 2 - node.clientWidth / 2)
       centeredRef.current = true
     }
   }, [rangeStart, todayOffset])
@@ -103,7 +99,7 @@ export function SprintTimeline({
       return
     }
 
-    centerTimeline(node)
+    node.scrollLeft = Math.max(0, todayOffset * DAY_PX + DAY_PX / 2 - node.clientWidth / 2)
   }, [centerNonce, todayOffset])
 
   useEffect(() => {

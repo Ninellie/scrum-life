@@ -93,11 +93,22 @@ export function useUpdateSprint() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (variables: { id: string; startDate: string; endDate: string }) =>
+    mutationFn: (variables: {
+      id: string
+      startDate: string
+      endDate: string
+      plannedBudget?: number
+    }) =>
       unwrap(
         api.PUT("/api/sprints/{id}", {
           params: { path: { id: variables.id } },
-          body: { startDate: variables.startDate, endDate: variables.endDate },
+          body: {
+            startDate: variables.startDate,
+            endDate: variables.endDate,
+            ...(variables.plannedBudget !== undefined
+              ? { plannedBudget: variables.plannedBudget }
+              : {}),
+          },
         })
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: sprintKeys.all }),

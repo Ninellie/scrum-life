@@ -140,6 +140,15 @@ export function useBudgetSummary(filters: TransactionFilters, enabled: boolean) 
       unwrap(api.GET("/api/budget/summary", { params: { query: toFilterQuery(filters) } })),
   })
 }
+
+export function useSprintBudgetSummary(from: string, to: string, enabled = true) {
+  return useQuery({
+    queryKey: [...budgetKeys.all, "sprint-summary", from, to] as const,
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET("/api/budget/summary", { params: { query: { from, to } } })),
+  })
+}
 function useInvalidateBudget() {
   const queryClient = useQueryClient()
   return () => queryClient.invalidateQueries({ queryKey: budgetKeys.all })

@@ -8,13 +8,6 @@ import { todayLocal } from "@/budget/budget-utils"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -41,14 +34,10 @@ import {
 } from "@/sprints/last-sprint-storage"
 import { SprintDaysPanel } from "@/sprints/sprint-days-panel"
 import { SprintInterval } from "@/sprints/sprint-interval"
+import { SprintMetrics } from "@/sprints/sprint-metrics"
 import { SprintStatusBadge } from "@/sprints/sprint-status-badge"
 import { SprintTimeline } from "@/sprints/sprint-timeline"
-import {
-  closestSprint,
-  getSprintDayNumber,
-  getSprintLengthDays,
-  getSprintStatus,
-} from "@/sprints/sprint-utils"
+import { closestSprint, getSprintStatus } from "@/sprints/sprint-utils"
 import {
   useCreateSprint,
   useDeleteSprint,
@@ -59,6 +48,7 @@ import {
   useUpdateSettings,
   type Sprint,
 } from "@/sprints/use-sprints"
+import { SprintTasksPanel } from "@/tasks/sprint-tasks-panel"
 
 const SPRINT_LENGTH_WEEKS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
@@ -165,12 +155,10 @@ function SprintSettings() {
 }
 
 function SprintDetails({ sprint }: { sprint: Sprint }) {
-  const { t } = useTranslation()
   const navigate = useNavigate()
   const remove = useDeleteSprint()
 
   const status = getSprintStatus(sprint)
-  const lengthDays = getSprintLengthDays(sprint)
 
   function handleDelete() {
     remove.mutate(sprint.id!, {
@@ -182,37 +170,19 @@ function SprintDetails({ sprint }: { sprint: Sprint }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-3 text-xl">
-          <SprintStatusBadge status={status} />
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <SprintStatusBadge status={status} />
+        <div className="text-xl">
           <SprintInterval sprint={sprint} />
-        </CardTitle>
-        <CardDescription>
-          {t("sprints.weeks", { count: lengthDays / 7 })}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex items-center justify-between gap-4">
-        {status === "current" ? (
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <span className="text-sm text-muted-foreground">
-              {t("sprints.dayOf", { day: getSprintDayNumber(sprint), total: lengthDays })}
-            </span>
-            <div className="h-2 max-w-md overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{
-                  width: `${Math.min(100, (getSprintDayNumber(sprint) / lengthDays) * 100)}%`,
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <span />
-        )}
-        <InlineDelete isPending={remove.isPending} onConfirm={handleDelete} />
-      </CardContent>
-    </Card>
+        </div>
+        <div className="ml-auto">
+          <InlineDelete isPending={remove.isPending} onConfirm={handleDelete} />
+        </div>
+      </div>
+      <SprintMetrics sprint={sprint} />
+      <SprintTasksPanel sprint={sprint} />
+    </div>
   )
 }
 
@@ -228,6 +198,7 @@ function SprintDaysSection({ id }: { id: string }) {
 
 function NoActiveSprint() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const create = useCreateSprint()
   const error = create.error instanceof ApiError ? create.error : null
 
@@ -246,7 +217,18 @@ function NoActiveSprint() {
             <AlertDescription>{error.message}</AlertDescription>
           </Alert>
         ) : null}
-        <Button disabled={create.isPending} onClick={() => create.mutate()}>
+        <Button
+          disabled={create.isPending}
+          onClick={() =>
+            create.mutate(undefined, {
+              onSuccess: (sprint) => {
+                if (sprint.id) {
+                  navigate(`/sprints/${sprint.id}`)
+                }
+              },
+            })
+          }
+        >
           {create.isPending ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
           {t("sprints.create")}
         </Button>
@@ -290,7 +272,7 @@ function SprintSection({ id }: { id: string }) {
     return id === "current" ? <NoActiveSprint /> : <Navigate to="/sprints" replace />
   }
 
-  return <SprintDetails sprint={sprint.data} />
+  return <SprintDetails key={sprint.data.id} sprint={sprint.data} />
 }
 
 function DefaultSprintRedirect() {

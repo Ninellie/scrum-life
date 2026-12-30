@@ -36,7 +36,7 @@ export function SprintDaysPanel({ sprint }: { sprint: Sprint }) {
 
   return (
     <div
-      className="flex h-6 w-full items-center gap-8"
+      className="flex h-6 w-full items-center gap-0.5 lg:gap-8"
       role="list"
       aria-label={t("sprints.daysPanel")}
     >
@@ -56,7 +56,7 @@ export function SprintDaysPanel({ sprint }: { sprint: Sprint }) {
                 className={cn(
                   "min-w-0 flex-1 origin-center rounded-none transition-transform duration-150 ease-out hover:scale-y-[1.75] motion-reduce:transition-none motion-reduce:hover:scale-y-100",
                   DAY_STRIP_CLASS[kind],
-                  weekBreak && "ml-6"
+                  weekBreak && "ml-2 lg:ml-6"
                 )}
               />
             </TooltipTrigger>
