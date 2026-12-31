@@ -3,13 +3,18 @@ import {
   CalendarClockIcon,
   CalendarRangeIcon,
   ChartLineIcon,
+  FolderKanbanIcon,
   ListTodoIcon,
   WalletIcon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { NavLink } from "react-router"
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 type NavItem = {
@@ -23,6 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/stats", labelKey: "nav.stats", icon: ChartLineIcon },
   { to: "/events", labelKey: "nav.events", icon: CalendarClockIcon },
   { to: "/sprints", labelKey: "nav.sprints", icon: CalendarRangeIcon },
+  { to: "/projects", labelKey: "nav.projects", icon: FolderKanbanIcon },
   { to: "/tasks", labelKey: "nav.tasks", icon: ListTodoIcon },
 ]
 
@@ -41,7 +47,8 @@ export function NavMenu() {
                 className={({ isActive }) =>
                   cn(
                     "flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] leading-none font-medium text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30",
-                    isActive && "bg-primary/20 text-primary hover:bg-primary/25 hover:text-primary"
+                    isActive &&
+                      "bg-primary/20 text-primary hover:bg-primary/25 hover:text-primary"
                   )
                 }
               >

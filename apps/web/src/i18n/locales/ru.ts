@@ -4,6 +4,7 @@ export const ru = {
     stats: "Статы",
     events: "События",
     sprints: "Спринты",
+    projects: "Проекты",
     tasks: "Задачи",
   },
   common: {
@@ -24,7 +25,8 @@ export const ru = {
     interval: "Интервал спринта",
     lengthLabel: "Длина спринта, недель",
     emptyTitle: "Спринтов пока нет",
-    emptyDescription: "Создайте первый спринт, он начнётся с понедельника текущей недели",
+    emptyDescription:
+      "Создайте первый спринт, он начнётся с понедельника текущей недели",
     noCurrentTitle: "Сейчас нет активного спринта",
     noCurrentDescription: "Создайте следующий спринт, чтобы начать",
     dayOf: "День {{day}} из {{total}}",
@@ -171,6 +173,37 @@ export const ru = {
       all: "Экспорт всех задач",
     },
   },
+  projects: {
+    createProject: "Создать проект",
+    createMilestone: "Создать этап",
+    defaultName: "Новый проект",
+    emptyTitle: "Проектов пока нет",
+    emptyDescription: "Создайте первый проект, и он появится на графе",
+    nodeCount_one: "{{count}} узел",
+    nodeCount_few: "{{count}} узла",
+    nodeCount_many: "{{count}} узлов",
+    nodeCount_other: "{{count}} узла",
+    taskCount_one: "{{count}} задача",
+    taskCount_few: "{{count}} задачи",
+    taskCount_many: "{{count}} задач",
+    taskCount_other: "{{count}} задачи",
+    order: "Порядок",
+    milestoneProjectLocked: "Этап с задачами нельзя перенести в другой проект",
+    physics: {
+      title: "Настройки графа",
+      chargeStrength: "Отталкивание",
+      linkDistance: "Длина связи",
+      linkStrength: "Сила связи",
+      centerStrength: "Притяжение к центру",
+      baseNodeRadius: "Размер узла",
+      degreeScale: "Размер от числа связей",
+      revealDurationSeconds: "Длительность появления",
+      labelZoomMultiplier: "Масштаб подписей",
+      enableNodeDrag: "Перетаскивание узлов",
+      replayReveal: "Повторить появление",
+      reset: "Сбросить",
+    },
+  },
   budget: {
     filter: {
       sprint: "Спринт",
@@ -216,7 +249,8 @@ export const ru = {
     emptyTitle: "Транзакций пока нет",
     emptyDescription: "Добавьте первую транзакцию за этот спринт в строке выше",
     noSprintTitle: "Сначала нужен спринт",
-    noSprintDescription: "Транзакции группируются по спринтам. Создайте спринт, чтобы вести бюджет",
+    noSprintDescription:
+      "Транзакции группируются по спринтам. Создайте спринт, чтобы вести бюджет",
     previousSprint: "Предыдущий спринт",
     nextSprint: "Следующий спринт",
     type: {
@@ -237,8 +271,10 @@ export const ru = {
     },
     import: {
       title: "Импорт CSV",
-      format: "Столбцы: date (yyyy-MM-dd), amount (положительное число), name (короткое название, необязательно), category, type (income или expense, нужен только для новой категории), place, note, color (#rrggbb, только для новой категории). Первая строка заголовок.",
-      preview: "Будет импортировано: {{count}}. Новых категорий: {{categories}}, мест: {{places}}",
+      format:
+        "Столбцы: date (yyyy-MM-dd), amount (положительное число), name (короткое название, необязательно), category, type (income или expense, нужен только для новой категории), place, note, color (#rrggbb, только для новой категории). Первая строка заголовок.",
+      preview:
+        "Будет импортировано: {{count}}. Новых категорий: {{categories}}, мест: {{places}}",
       submit: "Импортировать",
       done: "Импортировано транзакций: {{count}}",
       row: "Строка {{row}}",
@@ -321,10 +357,14 @@ export const ru = {
       title: "Импорт CSV",
       format:
         "Столбцы: startAt (yyyy-MM-ddTHH:mm), durationMinutes, name, description, category, color, multiplier. Первая строка заголовок. Обязательны startAt и durationMinutes.",
-      preview_one: "Будет импортировано: {{count}} событие. Новых категорий: {{categories}}",
-      preview_few: "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
-      preview_many: "Будет импортировано: {{count}} событий. Новых категорий: {{categories}}",
-      preview_other: "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
+      preview_one:
+        "Будет импортировано: {{count}} событие. Новых категорий: {{categories}}",
+      preview_few:
+        "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
+      preview_many:
+        "Будет импортировано: {{count}} событий. Новых категорий: {{categories}}",
+      preview_other:
+        "Будет импортировано: {{count}} события. Новых категорий: {{categories}}",
       done: "Импортировано событий: {{count}}",
     },
     deleteAll: {

@@ -4,6 +4,7 @@ export const en = {
     stats: "Stats",
     events: "Events",
     sprints: "Sprints",
+    projects: "Projects",
     tasks: "Tasks",
   },
   common: {
@@ -24,7 +25,8 @@ export const en = {
     interval: "Sprint interval",
     lengthLabel: "Sprint length, weeks",
     emptyTitle: "No sprints yet",
-    emptyDescription: "Create your first sprint. It starts on the Monday of the current week",
+    emptyDescription:
+      "Create your first sprint. It starts on the Monday of the current week",
     noCurrentTitle: "There is no active sprint",
     noCurrentDescription: "Create the next sprint to get started",
     dayOf: "Day {{day}} of {{total}}",
@@ -167,6 +169,34 @@ export const en = {
       all: "Export all tasks",
     },
   },
+  projects: {
+    createProject: "Create project",
+    createMilestone: "Create milestone",
+    defaultName: "New project",
+    emptyTitle: "No projects yet",
+    emptyDescription: "Create the first project to see it on the graph",
+    nodeCount_one: "{{count}} node",
+    nodeCount_other: "{{count}} nodes",
+    taskCount_one: "{{count}} task",
+    taskCount_other: "{{count}} tasks",
+    order: "Order",
+    milestoneProjectLocked:
+      "A milestone with tasks cannot move to another project",
+    physics: {
+      title: "Graph settings",
+      chargeStrength: "Repulsion",
+      linkDistance: "Link distance",
+      linkStrength: "Link strength",
+      centerStrength: "Center pull",
+      baseNodeRadius: "Node size",
+      degreeScale: "Size by connections",
+      revealDurationSeconds: "Reveal duration",
+      labelZoomMultiplier: "Label zoom",
+      enableNodeDrag: "Drag nodes",
+      replayReveal: "Replay reveal",
+      reset: "Reset",
+    },
+  },
   budget: {
     filter: {
       sprint: "Sprint",
@@ -210,9 +240,11 @@ export const en = {
     invalidAmount: "Enter the amount as a number",
     categoryRequired: "Select a category",
     emptyTitle: "No transactions yet",
-    emptyDescription: "Add the first transaction for this sprint in the row above",
+    emptyDescription:
+      "Add the first transaction for this sprint in the row above",
     noSprintTitle: "A sprint is needed first",
-    noSprintDescription: "Transactions are grouped by sprint. Create a sprint to track your budget",
+    noSprintDescription:
+      "Transactions are grouped by sprint. Create a sprint to track your budget",
     previousSprint: "Previous sprint",
     nextSprint: "Next sprint",
     type: {
@@ -225,7 +257,7 @@ export const en = {
     },
     picker: {
       search: "Search or type a new name",
-      create: "Create \"{{name}}\"",
+      create: 'Create "{{name}}"',
       empty: "Type a name to create",
       noPlace: "No place",
       name: "Name",
@@ -233,8 +265,10 @@ export const en = {
     },
     import: {
       title: "Import CSV",
-      format: "Columns: date (yyyy-MM-dd), amount (positive number), name (short title, optional), category, type (income or expense, required only for a new category), place, note, color (#rrggbb, only for a new category). The first row is the header.",
-      preview: "To import: {{count}}. New categories: {{categories}}, places: {{places}}",
+      format:
+        "Columns: date (yyyy-MM-dd), amount (positive number), name (short title, optional), category, type (income or expense, required only for a new category), place, note, color (#rrggbb, only for a new category). The first row is the header.",
+      preview:
+        "To import: {{count}}. New categories: {{categories}}, places: {{places}}",
       submit: "Import",
       done: "Transactions imported: {{count}}",
       row: "Row {{row}}",
@@ -313,8 +347,10 @@ export const en = {
       title: "Import CSV",
       format:
         "Columns: startAt (yyyy-MM-ddTHH:mm), durationMinutes, name, description, category, color, multiplier. The first row is the header. startAt and durationMinutes are required.",
-      preview_one: "{{count}} event will be imported. New categories: {{categories}}",
-      preview_other: "{{count}} events will be imported. New categories: {{categories}}",
+      preview_one:
+        "{{count}} event will be imported. New categories: {{categories}}",
+      preview_other:
+        "{{count}} events will be imported. New categories: {{categories}}",
       done: "Events imported: {{count}}",
     },
     deleteAll: {

@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 
 // Pages that fill the whole content area without padding and scroll on their own.
-const FULL_BLEED_PATHS = ["/events", "/sprints", "/tasks"]
+const FULL_BLEED_PATHS = ["/events", "/sprints", "/projects", "/tasks"]
 
 function pageTitleKey(pathname: string) {
   if (pathname.startsWith("/stats")) {
@@ -21,6 +21,10 @@ function pageTitleKey(pathname: string) {
 
   if (pathname.startsWith("/sprints")) {
     return "nav.sprints"
+  }
+
+  if (pathname.startsWith("/projects")) {
+    return "nav.projects"
   }
 
   if (pathname.startsWith("/tasks")) {
@@ -50,7 +54,10 @@ export function AppLayout() {
     <>
       <header className="app-header fixed inset-x-0 top-0 z-20 flex h-16 overflow-visible">
         <div className="flex w-14 shrink-0 items-center justify-center md:w-20">
-          <BrandEmblem to="/sprints/current" imgClassName="size-12 md:size-14" />
+          <BrandEmblem
+            to="/sprints/current"
+            imgClassName="size-12 md:size-14"
+          />
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 md:px-6">
           <PageTitle title={t(pageTitleKey(pathname))} />

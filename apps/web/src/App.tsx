@@ -4,6 +4,7 @@ import { RequireAuth, RequireGuest } from "@/auth/auth-routes"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AuthPage } from "@/pages/auth-page"
 import { EventsPage } from "@/pages/events-page"
+import { ProjectsPage } from "@/pages/projects-page"
 import { SprintsPage } from "@/pages/sprints-page"
 import { StatsPage } from "@/pages/stats-page"
 import { TasksPage } from "@/pages/tasks-page"
@@ -15,7 +16,10 @@ export function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<RequireGuest />}>
-            <Route path="login" element={<AuthPage key="login" mode="login" />} />
+            <Route
+              path="login"
+              element={<AuthPage key="login" mode="login" />}
+            />
             <Route
               path="register"
               element={<AuthPage key="register" mode="register" />}
@@ -29,6 +33,7 @@ export function App() {
             <Route path="tasks" element={<TasksPage />} />
             <Route path="sprints" element={<SprintsPage />} />
             <Route path="sprints/:id" element={<SprintsPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
