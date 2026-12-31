@@ -5,6 +5,9 @@ import { api } from "@/api/client"
 import type { components } from "@/api/schema"
 
 export type Sprint = components["schemas"]["SprintDto"]
+export type SprintMetrics = components["schemas"]["SprintMetricsDto"]
+export type SprintDayMetrics = components["schemas"]["SprintDayMetricsDto"]
+export type SprintComparison = components["schemas"]["SprintComparisonDto"]
 
 const PAGE_SIZE = 20
 
@@ -13,6 +16,8 @@ export const sprintKeys = {
   list: ["sprints", "list"] as const,
   detail: (id: string) => ["sprints", "detail", id] as const,
   relative: (offset: number, date: string) => ["sprints", "relative", offset, date] as const,
+  allMetrics: ["sprints", "metrics"] as const,
+  metrics: (id: string) => ["sprints", "metrics", id] as const,
   settings: ["settings"] as const,
 }
 
@@ -77,6 +82,24 @@ export function useRelativeSprint(offset: number, date: string, enabled: boolean
     queryKey: sprintKeys.relative(offset, date),
     queryFn: () => fetchRelativeSprint(offset, date),
     enabled,
+  })
+}
+
+/** Day-by-day values of the sprint, of the previous one and of the average earlier sprint. */
+export function useSprintMetrics(id: string) {
+  return useQuery({
+    queryKey: sprintKeys.metrics(id),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/sprints/{id}/metrics", {
+          signal,
+          params: {
+            path: { id },
+            query: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+          },
+        })
+      ),
+    placeholderData: keepPreviousData,
   })
 }
 

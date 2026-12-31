@@ -13,4 +13,16 @@ public record TaskDto(
     Guid? CategoryId,
     int? StoryMinutes,
     DateOnly? DeadlineDate,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    int EventCount,
+    int EventMinutes);
+
+public record TaskImportErrorDto(int Row, string Field, string Message);
+
+public record TaskImportReportDto(
+    bool Committed,
+    int Imported,
+    int ProjectsCreated,
+    int MilestonesCreated,
+    int CategoriesCreated,
+    IReadOnlyList<TaskImportErrorDto> Errors);

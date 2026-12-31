@@ -18,12 +18,18 @@ public class SprintsController : ApiControllerBase
     private readonly AppDbContext _db;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly SprintMetricsCalculator _metrics;
 
-    public SprintsController(AppDbContext db, ICurrentUser currentUser, TimeProvider timeProvider)
+    public SprintsController(
+        AppDbContext db,
+        ICurrentUser currentUser,
+        TimeProvider timeProvider,
+        SprintMetricsCalculator metrics)
     {
         _db = db;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
+        _metrics = metrics;
     }
 
     /// <summary>Returns a page of the current user's sprints using cursor pagination.</summary>
@@ -122,6 +128,28 @@ public class SprintsController : ApiControllerBase
         return sprint is null ? SprintNotFound() : Ok(ToDto(sprint));
     }
 
+    /// <summary>
+    /// Returns per-day tasks burndown, expenses, remaining budget and real points of a sprint together with the
+    /// same values of the previous sprint and of the average of all earlier sprints.
+    /// </summary>
+    [HttpGet("{id:guid}/metrics")]
+    [ProducesResponseType<SprintComparisonDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Metrics(
+        Guid id,
+        [FromQuery] SprintMetricsQuery query,
+        CancellationToken cancellationToken)
+    {
+        var sprint = await _db.Sprints.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (sprint is null)
+        {
+            return SprintNotFound();
+        }
+
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(query.TimeZone);
+        return Ok(await _metrics.CompareAsync(sprint, timeZone, cancellationToken));
+    }
     /// <summary>
     /// Creates the next sprint. It starts on the Monday after the user's last sprint (or on the Monday of the
     /// current week if there are none) and lasts as many weeks as set in the user settings.

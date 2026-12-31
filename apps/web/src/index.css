@@ -251,7 +251,284 @@
   transition: none;
 }
 
+/* The moving pink and cyan edge of the header is reused for everything about finishing a task. */
+.task-done {
+  --sheen: linear-gradient(90deg, var(--primary), var(--chart-2), var(--primary));
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in oklab, var(--task-color) 26%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  outline: none;
+  transition:
+    transform 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.task-done:hover,
+.task-done[aria-pressed="true"] {
+  background-image: var(--sheen);
+  background-size: 200% 100%;
+  color: oklch(0.2 0.02 230.5);
+}
+
+.task-done:hover {
+  animation: header-sheen 2.5s linear infinite;
+}
+
+.task-done:active {
+  transform: scale(0.94);
+}
+
+.task-done:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 40%, transparent);
+}
+
+.task-celebrate {
+  position: relative;
+  animation: task-celebrate-pop 1100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.task-celebrate::before,
+.task-celebrate::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.task-card.task-celebrate::before,
+.task-card.task-celebrate::after {
+  left: -3px;
+}
+
+.task-celebrate::before {
+  padding: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--chart-2), var(--primary));
+  background-size: 200% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation:
+    header-sheen 1100ms linear,
+    task-celebrate-fade 1100ms ease-out forwards;
+}
+
+.task-celebrate::after {
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in oklch, var(--primary) 75%, transparent) 43%,
+      color-mix(in oklch, var(--chart-2) 75%, transparent) 57%,
+      transparent 70%
+    )
+    no-repeat;
+  background-size: 300% 100%;
+  animation: task-celebrate-sweep 850ms cubic-bezier(0.33, 0, 0.3, 1) both;
+}
+
+.task-name {
+  background: linear-gradient(90deg, var(--primary), var(--chart-2)) 0 55% / 0% 2px no-repeat;
+  transition:
+    background-size 420ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 420ms ease-out;
+}
+
+[data-done="true"] .task-name {
+  background-size: 100% 2px;
+  opacity: 0.65;
+}
+
+@keyframes task-celebrate-pop {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  22% {
+    transform: scale(1.03);
+    box-shadow:
+      -8px 0 26px color-mix(in oklch, var(--primary) 50%, transparent),
+      8px 0 26px color-mix(in oklch, var(--chart-2) 50%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes task-celebrate-fade {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes task-celebrate-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+/* A finished task flies to its new column; the rest of the page stays still and clickable. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.markdown {
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + * {
+  margin-top: 0.65em;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.markdown > * + :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.2em;
+}
+
+.markdown h1 {
+  font-size: 1.3em;
+}
+
+.markdown h2 {
+  font-size: 1.15em;
+}
+
+.markdown ul {
+  list-style: disc;
+}
+
+.markdown ol {
+  list-style: decimal;
+}
+
+.markdown :is(ul, ol) {
+  padding-left: 1.4em;
+}
+
+.markdown li + li {
+  margin-top: 0.2em;
+}
+
+.markdown li::marker {
+  color: var(--muted-foreground);
+}
+
+.markdown .contains-task-list {
+  padding-left: 0.1em;
+  list-style: none;
+}
+
+.markdown .task-list-item > input {
+  margin-right: 0.5em;
+  accent-color: var(--primary);
+}
+
+.markdown a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.markdown blockquote {
+  padding-left: 0.9em;
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.markdown code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 0.75em 0.9em;
+  border-radius: var(--radius-md);
+  background: var(--muted);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown hr {
+  border-top: 1px solid var(--border);
+}
+
+.markdown table {
+  display: block;
+  overflow-x: auto;
+}
+
+.markdown :is(th, td) {
+  padding: 0.3em 0.7em;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.markdown th {
+  font-weight: 600;
+}
+
+.markdown img {
+  max-width: 100%;
+  border-radius: var(--radius-md);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .task-celebrate::before,
+  .task-celebrate::after {
+    display: none;
+  }
+
+  .task-celebrate,
+  .task-done:hover {
+    animation: none;
+  }
+
+  .task-done,
+  .task-name {
+    transition: none;
+  }
+
   .app-header::after,
   .brand-emblem img,
   .brand-emblem-aura {

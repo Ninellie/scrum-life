@@ -1141,7 +1141,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Creates a milestone in a project. The name is optional and not unique. */
+        /** Creates a milestone in a project. The name is optional and not unique. The milestone gets the next order in the project. */
         post: {
             parameters: {
                 query?: never;
@@ -1240,7 +1240,7 @@ export interface paths {
                 };
             };
         };
-        /** Updates a milestone. The project cannot be changed while the milestone has tasks. */
+        /** Updates a milestone. The project cannot be changed while the milestone has tasks. Moving to another project assigns the next order there. */
         put: {
             parameters: {
                 query?: never;
@@ -2693,6 +2693,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sprints/{id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns per-day tasks burndown, expenses, remaining budget and real points of a sprint together with the
+         *     same values of the previous sprint and of the average of all earlier sprints.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description IANA time zone of the client. Decides on which day a task was completed. Default UTC. */
+                    timeZone?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SprintComparisonDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stat-categories": {
         parameters: {
             query?: never;
@@ -3036,7 +3107,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Creates a stat (event). The category is optional. */
+        /** Creates a stat (event). The category and the task are optional. */
         post: {
             parameters: {
                 query?: never;
@@ -3432,7 +3503,7 @@ export interface paths {
         put?: never;
         /**
          * Deletes all of the current user's stats together with their stat categories.
-         *     Requires an exact confirmation phrase.
+         *     Projects and tasks stay, but lose their category. Requires an exact confirmation phrase.
          */
         post: {
             parameters: {
@@ -3567,12 +3638,21 @@ export interface paths {
                     cursor?: string;
                     /** @description Page size. Default 20, maximum 100. */
                     limit?: number;
-                    /** @description Sort by deadline: deadlineDate or -deadlineDate (default, soonest first). Tasks without a deadline come last. */
+                    /**
+                     * @description Sort by deadline: deadlineDate (default, soonest first) or -deadlineDate; tasks without a deadline come last.
+                     *     Sort by creation time: createdAt or -createdAt (newest first).
+                     */
                     sort?: string;
-                    /** @description Only tasks of this project. */
-                    "filter[projectId]"?: string;
-                    /** @description Only tasks of this milestone. */
-                    "filter[milestoneId]"?: string;
+                    SortsByCreation?: boolean;
+                    /** @description Only tasks of these projects (repeat the parameter to pass several). */
+                    "filter[projectIds]"?: string[];
+                    /** @description Only tasks of these milestones (repeat the parameter to pass several). */
+                    "filter[milestoneIds]"?: string[];
+                    /**
+                     * @description Only tasks with these statuses (repeat the parameter to pass several): notStarted (open, no events),
+                     *     started (open, has events), done (completed).
+                     */
+                    "filter[statuses]"?: string[];
                     /** @description Only tasks of these categories (repeat the parameter to pass several). */
                     "filter[categoryIds]"?: string[];
                     /** @description Only tasks without a category. */
@@ -3622,7 +3702,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Creates a task. The milestone, category, story minutes, deadline and completion time are optional. */
+        /**
+         * Creates a task. The milestone, category, story minutes, deadline and completion time are optional.
+         *     Without a category the task gets the category of its project.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3817,6 +3900,163 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Imports tasks from a CSV file (UTF-8, comma-separated, header row required).
+         *     Columns: project (required), name, description, projectColor (#rrggbb, used only for a new project),
+         *     milestone, category, storyMinutes, deadlineDate (yyyy-MM-dd), completedAt (ISO 8601).
+         *     Missing projects, milestones and categories are created. An empty category means the category of the project.
+         *     With dryRun=true nothing is saved and the report shows what would happen.
+         *     Nothing is saved if the report contains errors.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    dryRun?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskImportReportDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tasks/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exports tasks as CSV, either filtered or all of the user's tasks. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Export scope: "filtered" (apply the filters below) or "all" (every task of the user). */
+                    scope?: string;
+                    /** @description Only tasks of these projects (repeat the parameter to pass several). */
+                    "filter[projectIds]"?: string[];
+                    /** @description Only tasks of these milestones (repeat the parameter to pass several). */
+                    "filter[milestoneIds]"?: string[];
+                    /**
+                     * @description Only tasks with these statuses (repeat the parameter to pass several): notStarted (open, no events),
+                     *     started (open, has events), done (completed).
+                     */
+                    "filter[statuses]"?: string[];
+                    /** @description Only tasks of these categories (repeat the parameter to pass several). */
+                    "filter[categoryIds]"?: string[];
+                    /** @description Only tasks without a category. */
+                    "filter[uncategorized]"?: boolean;
+                    /** @description Only tasks with a deadline on or after this date (yyyy-MM-dd). */
+                    "filter[from]"?: string;
+                    /** @description Only tasks with a deadline on or before this date (yyyy-MM-dd). */
+                    "filter[to]"?: string;
+                    /** @description Only backlog tasks (no deadline) when true; only tasks with a deadline when false. */
+                    "filter[backlog]"?: boolean;
+                    /** @description Only completed tasks when true; only open tasks when false. */
+                    "filter[completed]"?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4863,6 +5103,8 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             points?: number;
+            /** Format: date-time */
+            createdAt?: string;
         };
         GoalDtoCursorPage: {
             items?: components["schemas"]["GoalDto"][] | null;
@@ -5021,6 +5263,29 @@ export interface components {
             /** Format: uuid */
             viewId?: string;
         };
+        SprintComparisonDto: {
+            current?: components["schemas"]["SprintMetricsDto"];
+            previous?: components["schemas"]["SprintMetricsDto"];
+            average?: components["schemas"]["SprintMetricsDto"];
+            /** Format: int32 */
+            averageSprintCount?: number;
+        };
+        /**
+         * @description Values of one sprint day (Day starts at 0). RemainingTasks is the number of unfinished tasks at the end of the
+         *     day, RemainingBudget is the planned budget minus all expenses up to the day. Null means there is no data.
+         */
+        SprintDayMetricsDto: {
+            /** Format: int32 */
+            day?: number;
+            /** Format: double */
+            remainingTasks?: number | null;
+            /** Format: double */
+            expense?: number | null;
+            /** Format: double */
+            remainingBudget?: number | null;
+            /** Format: double */
+            points?: number | null;
+        };
         SprintDto: {
             /** Format: uuid */
             id?: string;
@@ -5037,6 +5302,19 @@ export interface components {
             items?: components["schemas"]["SprintDto"][] | null;
             nextCursor?: string | null;
             hasMore?: boolean;
+        };
+        SprintMetricsDto: {
+            /** Format: double */
+            totalTasks?: number | null;
+            /** Format: double */
+            doneTasks?: number | null;
+            /** Format: double */
+            plannedBudget?: number | null;
+            /** Format: double */
+            expense?: number | null;
+            /** Format: double */
+            points?: number | null;
+            days?: components["schemas"]["SprintDayMetricsDto"][] | null;
         };
         StatCategoryDaySummaryDto: {
             /** Format: date */
@@ -5104,6 +5382,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: double */
             points?: number;
+            /** Format: uuid */
+            taskId?: string | null;
         };
         StatDtoCursorPage: {
             items?: components["schemas"]["StatDto"][] | null;
@@ -5133,6 +5413,8 @@ export interface components {
             startAt?: string;
             /** Format: int32 */
             durationMinutes?: number;
+            /** Format: uuid */
+            taskId?: string | null;
         };
         StatsCountDto: {
             /** Format: int32 */
@@ -5162,11 +5444,33 @@ export interface components {
             deadlineDate?: string | null;
             /** Format: date-time */
             completedAt?: string | null;
+            /** Format: int32 */
+            eventCount?: number;
+            /** Format: int32 */
+            eventMinutes?: number;
         };
         TaskDtoCursorPage: {
             items?: components["schemas"]["TaskDto"][] | null;
             nextCursor?: string | null;
             hasMore?: boolean;
+        };
+        TaskImportErrorDto: {
+            /** Format: int32 */
+            row?: number;
+            field?: string | null;
+            message?: string | null;
+        };
+        TaskImportReportDto: {
+            committed?: boolean;
+            /** Format: int32 */
+            imported?: number;
+            /** Format: int32 */
+            projectsCreated?: number;
+            /** Format: int32 */
+            milestonesCreated?: number;
+            /** Format: int32 */
+            categoriesCreated?: number;
+            errors?: components["schemas"]["TaskImportErrorDto"][] | null;
         };
         TaskRequest: {
             /** Format: uuid */

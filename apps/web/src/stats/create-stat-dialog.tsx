@@ -71,6 +71,7 @@ function CreateForm({ onDone }: CreateFormProps) {
         categoryId,
         startAt,
         durationMinutes: duration,
+        taskId: null,
       })
       onDone(created)
     } catch {
@@ -85,7 +86,7 @@ function CreateForm({ onDone }: CreateFormProps) {
           <FieldLabel htmlFor={NAME_INPUT_ID}>{t("stats.name")}</FieldLabel>
           <Input
             id={NAME_INPUT_ID}
-            maxLength={64}
+            maxLength={200}
             autoComplete="off"
             aria-invalid={fieldInvalid(create.error, "name")}
             value={name}

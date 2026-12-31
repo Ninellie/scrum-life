@@ -152,6 +152,6 @@ public class GoalsController : ApiControllerBase
 
     private static GoalDto ToDto(Goal goal)
     {
-        return new GoalDto(goal.Id, goal.SprintId, goal.Name, goal.Points);
+        return new GoalDto(goal.Id, goal.SprintId, goal.Name, goal.Points, goal.CreatedAt);
     }
 }

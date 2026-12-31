@@ -6,6 +6,7 @@ import { AuthPage } from "@/pages/auth-page"
 import { EventsPage } from "@/pages/events-page"
 import { SprintsPage } from "@/pages/sprints-page"
 import { StatsPage } from "@/pages/stats-page"
+import { TasksPage } from "@/pages/tasks-page"
 import { WalletPage } from "@/pages/wallet-page"
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
             <Route path="wallet" element={<WalletPage />} />
             <Route path="stats" element={<StatsPage />} />
             <Route path="events" element={<EventsPage />} />
+            <Route path="tasks" element={<TasksPage />} />
             <Route path="sprints" element={<SprintsPage />} />
             <Route path="sprints/:id" element={<SprintsPage />} />
           </Route>

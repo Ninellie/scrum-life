@@ -24,7 +24,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max)
 }
 
-function minuteAt(clientY: number, top: number) {
+export function minuteAt(clientY: number, top: number) {
   return clamp(((clientY - top) / HOUR_PX) * 60, 0, LAST_MINUTE)
 }
 
@@ -32,7 +32,7 @@ function snap(minutes: number) {
   return Math.round(minutes / STEP_MINUTES) * STEP_MINUTES
 }
 
-function dayUnder(x: number, y: number) {
+export function dayUnder(x: number, y: number) {
   const node = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-day]")
   if (!node?.dataset.day) {
     return null

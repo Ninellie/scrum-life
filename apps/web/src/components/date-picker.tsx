@@ -9,8 +9,13 @@ import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
 type DatePickerProps = {
-  value: string
+  value: string | null
   onChange: (value: string) => void
+  /** Shown when there is no date. */
+  placeholder?: string
+  /** Adds a button to the calendar that removes the date. */
+  onClear?: () => void
+  clearLabel?: string
   invalid?: boolean
   hideIcon?: boolean
   variant?: "outline" | "ghost"
@@ -21,6 +26,9 @@ type DatePickerProps = {
 export function DatePicker({
   value,
   onChange,
+  placeholder,
+  onClear,
+  clearLabel,
   invalid,
   hideIcon,
   variant = "outline",
@@ -29,7 +37,7 @@ export function DatePicker({
 }: DatePickerProps) {
   const { i18n } = useTranslation()
   const [open, setOpen] = useState(false)
-  const selected = parseIsoDate(value)
+  const selected = value ? parseIsoDate(value) : undefined
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -43,10 +51,14 @@ export function DatePicker({
           className="w-full justify-start font-normal tabular-nums"
         >
           {hideIcon ? null : <CalendarIcon />}
-          {formatDateDotted(value)}
+          {value ? (
+            formatDateDotted(value)
+          ) : (
+            <span className="truncate text-muted-foreground">{placeholder}</span>
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto gap-0 p-0" align="start">
         <Calendar
           mode="single"
           locale={i18n.language === "ru" ? ru : enUS}
@@ -60,6 +72,21 @@ export function DatePicker({
             }
           }}
         />
+        {value && onClear ? (
+          <div className="border-t p-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                onClear()
+                setOpen(false)
+              }}
+            >
+              {clearLabel}
+            </Button>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   )

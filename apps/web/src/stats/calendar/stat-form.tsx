@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode, type Ref } from "react"
+import { useState, type FocusEvent, type KeyboardEvent, type ReactNode, type Ref } from "react"
 import { useTranslation } from "react-i18next"
 
 import { CellInput, CommitInput } from "@/budget/cell-input"
@@ -19,6 +19,8 @@ import {
 } from "@/stats/stat-time"
 import { TimeInput } from "@/stats/time-input"
 import { useStatCategories } from "@/stats/use-stats"
+import { TaskPicker } from "@/tasks/task-picker"
+import type { Task } from "@/tasks/use-tasks"
 
 const LABEL_CLASS = "text-xs font-medium text-muted-foreground"
 const TIME_FIELD_CLASS = "h-8 bg-input/50 px-2.5"
@@ -30,6 +32,7 @@ export type StatFormValues = {
   startAt: string
   durationMinutes: number
   description: string | null
+  taskId: string | null
 }
 
 type StatFormProps = {
@@ -40,7 +43,7 @@ type StatFormProps = {
   nameRef?: Ref<HTMLInputElement>
   /** The name is reported on every keystroke instead of on blur or Enter. */
   liveName?: boolean
-  onNameBlur?: () => void
+  onNameBlur?: (event: FocusEvent<HTMLInputElement>) => void
   onNameKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
   alert?: ReactNode
   footer: ReactNode
@@ -70,6 +73,15 @@ export function StatForm({
   const points = category ? hours * multiplier : 0
   const endAt = endOf(values.startAt, values.durationMinutes)
 
+  /** A picked task fills in what the event does not have yet. */
+  function changeTask(task: Task | null) {
+    onChange({
+      taskId: task?.id ?? null,
+      ...(task?.categoryId && !values.categoryId ? { categoryId: task.categoryId } : null),
+      ...(task?.name && !values.name?.trim() ? { name: task.name } : null),
+    })
+  }
+
   function commitDescription() {
     if (descriptionDraft === null) {
       return
@@ -82,9 +94,9 @@ export function StatForm({
     setDescriptionDraft(null)
   }
 
-  function commitLiveName() {
+  function commitLiveName(event: FocusEvent<HTMLInputElement>) {
     if (liveNameDraft === null) {
-      onNameBlur?.()
+      onNameBlur?.(event)
       return
     }
 
@@ -94,7 +106,7 @@ export function StatForm({
     }
 
     setLiveNameDraft(null)
-    onNameBlur?.()
+    onNameBlur?.(event)
   }
 
   function handleLiveNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -110,7 +122,7 @@ export function StatForm({
         <CellInput
           ref={nameRef}
           data-stat-name=""
-          maxLength={64}
+          maxLength={200}
           autoComplete="off"
           placeholder={t("stats.calendar.untitled")}
           aria-label={t("stats.name")}
@@ -127,7 +139,7 @@ export function StatForm({
       ) : (
         <CommitInput
           ref={nameRef}
-          maxLength={64}
+          maxLength={200}
           placeholder={t("stats.calendar.untitled")}
           aria-label={t("stats.name")}
           aria-invalid={fieldInvalid(error, "name")}
@@ -144,6 +156,11 @@ export function StatForm({
           invalid={fieldInvalid(error, "categoryId")}
           onChange={(categoryId) => onChange({ categoryId })}
         />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className={LABEL_CLASS}>{t("tasks.task")}</span>
+        <TaskPicker value={values.taskId} onChange={changeTask} />
       </div>
 
       <div className="flex flex-col gap-1.5">

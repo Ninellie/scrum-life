@@ -600,8 +600,8 @@ namespace ScrumLife.Api.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
                     b.Property<int>("Points")
@@ -653,8 +653,8 @@ namespace ScrumLife.Api.Data.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
                     b.Property<int>("Points")
@@ -769,13 +769,17 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnName("duration_minutes");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
                     b.Property<DateTime>("StartAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("start_at");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("task_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -794,6 +798,9 @@ namespace ScrumLife.Api.Data.Migrations
 
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_stats_category_id");
+
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("ix_stats_task_id");
 
                     b.HasIndex("UserId", "StartAt", "Id")
                         .HasDatabaseName("ix_stats_user_id_start_at_id");
@@ -1011,8 +1018,8 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasColumnName("deadline_date");
 
                     b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
                         .HasColumnName("description");
 
                     b.Property<Guid?>("MilestoneId")
@@ -1242,6 +1249,12 @@ namespace ScrumLife.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_stats_stat_categories_category_id");
 
+                    b.HasOne("ScrumLife.Api.Tasks.ProjectTask", "Task")
+                        .WithMany("Stats")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_stats_tasks_task_id");
+
                     b.HasOne("ScrumLife.Api.Data.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1250,6 +1263,8 @@ namespace ScrumLife.Api.Data.Migrations
                         .HasConstraintName("fk_stats_users_user_id");
 
                     b.Navigation("Category");
+
+                    b.Navigation("Task");
                 });
 
             modelBuilder.Entity("ScrumLife.Api.Stats.StatCategory", b =>
@@ -1332,6 +1347,11 @@ namespace ScrumLife.Api.Data.Migrations
                     b.Navigation("Milestone");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("ScrumLife.Api.Tasks.ProjectTask", b =>
+                {
+                    b.Navigation("Stats");
                 });
 #pragma warning restore 612, 618
         }

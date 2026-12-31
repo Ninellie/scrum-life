@@ -18,6 +18,7 @@ type DraftPanelProps = {
 export function DraftPanel({ draft, onChange, onCancel }: DraftPanelProps) {
   const { t } = useTranslation()
   const nameRef = useRef<HTMLInputElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     if (draft.committed) {
@@ -32,18 +33,21 @@ export function DraftPanel({ draft, onChange, onCancel }: DraftPanelProps) {
   }
 
   return (
-    <StatForm
-      liveName
-      nameRef={nameRef}
-      values={draft}
-      onChange={onChange}
-      onNameKeyDown={handleKeyDown}
-      onNameBlur={() => {
-        if (!draft.name?.trim()) {
-          onCancel()
-        }
-      }}
-      footer={<p className="text-xs text-muted-foreground">{t("stats.calendar.draftHint")}</p>}
-    />
+    <div ref={panelRef}>
+      <StatForm
+        liveName
+        nameRef={nameRef}
+        values={draft}
+        onChange={onChange}
+        onNameKeyDown={handleKeyDown}
+        onNameBlur={(event) => {
+          // Moving on to another field of the panel, e.g. the task, keeps the nameless event.
+          if (!draft.name?.trim() && !panelRef.current?.contains(event.relatedTarget)) {
+            onCancel()
+          }
+        }}
+        footer={<p className="text-xs text-muted-foreground">{t("stats.calendar.draftHint")}</p>}
+      />
+    </div>
   )
 }

@@ -5,7 +5,7 @@ namespace ScrumLife.Api.Stats;
 public static class StatRules
 {
     public const int CategoryNameMaxLength = 64;
-    public const int StatNameMaxLength = 64;
+    public const int StatNameMaxLength = 200;
     public const int DescriptionMaxLength = 500;
 
     public const int MinDurationMinutes = 15;

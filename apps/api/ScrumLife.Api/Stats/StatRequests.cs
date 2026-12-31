@@ -25,7 +25,8 @@ public record StatRequest(
     string? Description,
     Guid? CategoryId,
     [property: JsonConverter(typeof(LocalMinuteDateTimeConverter))] DateTime StartAt,
-    int DurationMinutes);
+    int DurationMinutes,
+    Guid? TaskId = null);
 
 public class StatRequestValidator : AbstractValidator<StatRequest>
 {

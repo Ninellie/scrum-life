@@ -63,6 +63,8 @@ type EntityPickerProps = {
   onCreate: (name: string, type?: string) => Promise<PickerItem>
   onUpdate: (id: string, fields: PickerFields) => Promise<void>
   onDelete: (id: string) => Promise<void>
+  /** Label of the button that confirms the deletion, e.g. to warn about what else is deleted. */
+  deleteLabelOf?: (id: string) => string
   "aria-label": string
 }
 
@@ -183,6 +185,7 @@ export function EntityPicker({
   onCreate,
   onUpdate,
   onDelete,
+  deleteLabelOf,
   "aria-label": ariaLabel,
 }: EntityPickerProps) {
   const { t } = useTranslation()
@@ -387,7 +390,7 @@ export function EntityPicker({
                           }}
                         >
                           {isPending ? <Spinner /> : null}
-                          {t("common.delete")}
+                          {deleteLabelOf?.(item.id) ?? t("common.delete")}
                         </Button>
                         <Button
                           type="button"

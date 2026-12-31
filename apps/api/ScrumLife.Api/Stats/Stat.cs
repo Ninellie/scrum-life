@@ -1,4 +1,5 @@
 using ScrumLife.Api.Common;
+using ScrumLife.Api.Tasks;
 
 namespace ScrumLife.Api.Stats;
 
@@ -15,6 +16,10 @@ public class Stat : IAuditable
     public Guid? CategoryId { get; set; }
 
     public StatCategory? Category { get; set; }
+
+    public Guid? TaskId { get; set; }
+
+    public ProjectTask? Task { get; set; }
 
     public DateTime StartAt { get; set; }
 

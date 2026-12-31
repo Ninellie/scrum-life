@@ -76,7 +76,7 @@ public class StatsController : ApiControllerBase
         return stat is null ? StatNotFound() : Ok(ToDto(stat, stat.Category?.Multiplier ?? 0m));
     }
 
-    /// <summary>Creates a stat (event). The category is optional.</summary>
+    /// <summary>Creates a stat (event). The category and the task are optional.</summary>
     [HttpPost]
     [ProducesResponseType<StatDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -84,6 +84,7 @@ public class StatsController : ApiControllerBase
     {
         var userId = _currentUser.UserId!.Value;
         var (category, failure) = await ResolveCategoryAsync(userId, request.CategoryId, cancellationToken);
+        failure ??= await ResolveTaskAsync(userId, request.TaskId, cancellationToken);
         if (failure is not null)
         {
             return failure;
@@ -95,6 +96,7 @@ public class StatsController : ApiControllerBase
             Name = StatRules.NormalizeText(request.Name),
             Description = StatRules.NormalizeText(request.Description),
             CategoryId = request.CategoryId,
+            TaskId = request.TaskId,
             StartAt = request.StartAt,
             DurationMinutes = request.DurationMinutes,
         };
@@ -118,6 +120,7 @@ public class StatsController : ApiControllerBase
         }
 
         var (category, failure) = await ResolveCategoryAsync(stat.UserId, request.CategoryId, cancellationToken);
+        failure ??= await ResolveTaskAsync(stat.UserId, request.TaskId, cancellationToken);
         if (failure is not null)
         {
             return failure;
@@ -126,6 +129,7 @@ public class StatsController : ApiControllerBase
         stat.Name = StatRules.NormalizeText(request.Name);
         stat.Description = StatRules.NormalizeText(request.Description);
         stat.CategoryId = request.CategoryId;
+        stat.TaskId = request.TaskId;
         stat.StartAt = request.StartAt;
         stat.DurationMinutes = request.DurationMinutes;
         await _db.SaveChangesAsync(cancellationToken);
@@ -242,7 +246,7 @@ public class StatsController : ApiControllerBase
 
     /// <summary>
     /// Deletes all of the current user's stats together with their stat categories.
-    /// Requires an exact confirmation phrase.
+    /// Projects and tasks stay, but lose their category. Requires an exact confirmation phrase.
     /// </summary>
     [HttpPost("delete-all")]
     [ProducesResponseType<DeleteAllStatsResultDto>(StatusCodes.Status200OK)]
@@ -254,6 +258,12 @@ public class StatsController : ApiControllerBase
         var deleted = await _db.Stats.IgnoreQueryFilters()
             .Where(s => s.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
+        await _db.Tasks.IgnoreQueryFilters()
+            .Where(t => t.UserId == userId && t.CategoryId != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(t => t.CategoryId, (Guid?)null), cancellationToken);
+        await _db.Projects.IgnoreQueryFilters()
+            .Where(p => p.UserId == userId && p.CategoryId != null)
+            .ExecuteUpdateAsync(update => update.SetProperty(p => p.CategoryId, (Guid?)null), cancellationToken);
         await _db.StatCategories.IgnoreQueryFilters()
             .Where(c => c.UserId == userId)
             .ExecuteDeleteAsync(cancellationToken);
@@ -279,6 +289,21 @@ public class StatsController : ApiControllerBase
             : (category, null);
     }
 
+    private async Task<ObjectResult?> ResolveTaskAsync(
+        Guid userId,
+        Guid? taskId,
+        CancellationToken cancellationToken)
+    {
+        if (taskId is null)
+        {
+            return null;
+        }
+
+        var exists = await _db.Tasks.AsNoTracking()
+            .AnyAsync(t => t.Id == taskId && t.UserId == userId, cancellationToken);
+        return exists ? null : FieldProblem("taskId", "The task was not found.");
+    }
+
     private ObjectResult StatNotFound()
     {
         return ProblemResult(StatusCodes.Status404NotFound, "The stat was not found.");
@@ -296,6 +321,7 @@ public class StatsController : ApiControllerBase
             stat.StartAt,
             endAt,
             stat.DurationMinutes,
-            points);
+            points,
+            stat.TaskId);
     }
 }

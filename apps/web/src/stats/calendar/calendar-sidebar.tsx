@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -14,6 +15,8 @@ type CalendarSidebarProps = {
   onToday: () => void
   onShiftWeeks: (weeks: number) => void
   onSelectDate: (date: string) => void
+  /** Content below the month overview. */
+  children?: ReactNode
 }
 
 export function CalendarSidebar({
@@ -22,6 +25,7 @@ export function CalendarSidebar({
   onToday,
   onShiftWeeks,
   onSelectDate,
+  children,
 }: CalendarSidebarProps) {
   const { i18n, t } = useTranslation()
   const label = new Intl.DateTimeFormat(i18n.language, {
@@ -58,6 +62,7 @@ export function CalendarSidebar({
         <h2 className="text-sm font-medium tabular-nums">{label}</h2>
       </div>
       <CalendarNavPanel firstDay={firstDay} lastDay={lastDay} onSelectDate={onSelectDate} />
+      {children}
     </aside>
   )
 }

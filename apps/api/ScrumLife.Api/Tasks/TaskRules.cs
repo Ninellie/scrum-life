@@ -7,6 +7,7 @@ public static class TaskRules
     public const int NameMaxLength = 64;
     public const int TaskNameMaxLength = 200;
     public const int DescriptionMaxLength = 500;
+    public const int TaskDescriptionMaxLength = 10_000;
     public const int MinStoryMinutes = 1;
     public const int MaxStoryMinutes = 1_000_000;
 
@@ -37,6 +38,13 @@ public static class TaskRules
         return rule
             .Must(text => text is null || text.Trim().Length <= DescriptionMaxLength)
             .WithMessage($"Description must be at most {DescriptionMaxLength} characters long.");
+    }
+
+    public static IRuleBuilderOptions<T, string?> ValidTaskDescription<T>(this IRuleBuilder<T, string?> rule)
+    {
+        return rule
+            .Must(text => text is null || text.Trim().Length <= TaskDescriptionMaxLength)
+            .WithMessage($"Description must be at most {TaskDescriptionMaxLength} characters long.");
     }
 
     public static bool IsValidStoryMinutes(int minutes)

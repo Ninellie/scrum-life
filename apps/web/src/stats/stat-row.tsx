@@ -32,7 +32,7 @@ function StatRowView({ stat }: { stat: Stat }) {
     <TableRow className="group/tr h-9">
       <TableCell className="p-0.5">
         <CommitInput
-          maxLength={64}
+          maxLength={200}
           placeholder="—"
           aria-label={t("stats.name")}
           aria-invalid={fieldInvalid(editor.error, "name")}

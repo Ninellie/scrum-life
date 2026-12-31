@@ -203,7 +203,9 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
             stat.Property(s => s.StartAt).HasColumnType("timestamp without time zone");
             stat.HasOne<AppUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
             stat.HasOne(s => s.Category).WithMany().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            stat.HasOne(s => s.Task).WithMany(t => t.Stats).HasForeignKey(s => s.TaskId).OnDelete(DeleteBehavior.SetNull);
             stat.HasIndex(s => new { s.UserId, s.StartAt, s.Id });
+            stat.HasIndex(s => s.TaskId);
             stat.HasQueryFilter(s => CurrentUserIsAdmin || s.UserId == CurrentUserId);
         });
 
@@ -242,7 +244,7 @@ public class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>, IDataProt
                     $"story_minutes is null or (story_minutes between {TaskRules.MinStoryMinutes} and {TaskRules.MaxStoryMinutes})"));
             task.HasKey(t => t.Id);
             task.Property(t => t.Name).HasMaxLength(TaskRules.TaskNameMaxLength);
-            task.Property(t => t.Description).HasMaxLength(TaskRules.DescriptionMaxLength);
+            task.Property(t => t.Description).HasMaxLength(TaskRules.TaskDescriptionMaxLength);
             task.HasOne<AppUser>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
             task.HasOne(t => t.Project).WithMany().HasForeignKey(t => t.ProjectId).OnDelete(DeleteBehavior.Cascade);
             task.HasOne(t => t.Milestone).WithMany().HasForeignKey(t => t.MilestoneId).OnDelete(DeleteBehavior.SetNull);

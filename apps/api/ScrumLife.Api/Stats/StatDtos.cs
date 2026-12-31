@@ -12,7 +12,8 @@ public record StatDto(
     [property: JsonConverter(typeof(LocalMinuteDateTimeConverter))] DateTime StartAt,
     [property: JsonConverter(typeof(LocalMinuteDateTimeConverter))] DateTime EndAt,
     int DurationMinutes,
-    decimal Points);
+    decimal Points,
+    Guid? TaskId);
 
 public record StatDaySummaryDto(DateOnly Date, decimal UsefulPoints, decimal RealPoints, int Minutes);
 

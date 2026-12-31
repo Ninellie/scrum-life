@@ -31,6 +31,8 @@ public class ProjectTask : IAuditable
 
     public DateTimeOffset? CompletedAt { get; set; }
 
+    public ICollection<Stat> Stats { get; set; } = [];
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

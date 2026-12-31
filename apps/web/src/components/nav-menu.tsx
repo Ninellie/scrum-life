@@ -1,5 +1,11 @@
 import type { ComponentType } from "react"
-import { CalendarClockIcon, CalendarRangeIcon, ChartLineIcon, WalletIcon } from "lucide-react"
+import {
+  CalendarClockIcon,
+  CalendarRangeIcon,
+  ChartLineIcon,
+  ListTodoIcon,
+  WalletIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { NavLink } from "react-router"
 
@@ -17,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/stats", labelKey: "nav.stats", icon: ChartLineIcon },
   { to: "/events", labelKey: "nav.events", icon: CalendarClockIcon },
   { to: "/sprints", labelKey: "nav.sprints", icon: CalendarRangeIcon },
+  { to: "/tasks", labelKey: "nav.tasks", icon: ListTodoIcon },
 ]
 
 export function NavMenu() {

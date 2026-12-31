@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react"
-import { CalendarRangeIcon, ChevronDownIcon, PlusIcon, SettingsIcon, XIcon } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import {
+  CalendarRangeIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ClipboardListIcon,
+  PlusIcon,
+  SettingsIcon,
+  XIcon,
+} from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Navigate, useNavigate, useParams } from "react-router"
+import { toast } from "sonner"
 
 import { ApiError } from "@/api/api-error"
 import { todayLocal } from "@/budget/budget-utils"
@@ -16,7 +25,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -32,10 +40,12 @@ import {
   readLastSprintId,
   writeLastSprintId,
 } from "@/sprints/last-sprint-storage"
+import { SprintBoard } from "@/sprints/sprint-board"
+import { SprintCharts } from "@/sprints/sprint-charts"
 import { SprintDaysPanel } from "@/sprints/sprint-days-panel"
+import { SprintGoals } from "@/sprints/sprint-goals"
 import { SprintInterval } from "@/sprints/sprint-interval"
-import { SprintMetrics } from "@/sprints/sprint-metrics"
-import { SprintStatusBadge } from "@/sprints/sprint-status-badge"
+import { SprintPlanning } from "@/sprints/sprint-planning"
 import { SprintTimeline } from "@/sprints/sprint-timeline"
 import { closestSprint, getSprintStatus } from "@/sprints/sprint-utils"
 import {
@@ -48,7 +58,10 @@ import {
   useUpdateSettings,
   type Sprint,
 } from "@/sprints/use-sprints"
-import { SprintTasksPanel } from "@/tasks/sprint-tasks-panel"
+import { TaskPanel } from "@/tasks/task-panel"
+import { TaskScopeFilter } from "@/tasks/task-scope-filter"
+import { EMPTY_SCOPE, type TaskScope } from "@/tasks/task-utils"
+import { useTaskCompletion } from "@/tasks/use-task-completion"
 
 const SPRINT_LENGTH_WEEKS = [1, 2, 3, 4, 5, 6, 7, 8] as const
 
@@ -154,91 +167,43 @@ function SprintSettings() {
   )
 }
 
-function SprintDetails({ sprint }: { sprint: Sprint }) {
-  const navigate = useNavigate()
-  const remove = useDeleteSprint()
-
-  const status = getSprintStatus(sprint)
-
-  function handleDelete() {
-    remove.mutate(sprint.id!, {
-      onSuccess: () => {
-        clearLastSprintId()
-        navigate("/sprints")
-      },
-    })
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <SprintStatusBadge status={status} />
-        <div className="text-xl">
-          <SprintInterval sprint={sprint} />
-        </div>
-        <div className="ml-auto">
-          <InlineDelete isPending={remove.isPending} onConfirm={handleDelete} />
-        </div>
-      </div>
-      <SprintMetrics sprint={sprint} />
-      <SprintTasksPanel sprint={sprint} />
-    </div>
-  )
-}
-
-function SprintDaysSection({ id }: { id: string }) {
-  const sprint = useSprint(id)
-
-  if (!sprint.data) {
-    return null
-  }
-
-  return <SprintDaysPanel sprint={sprint.data} />
-}
-
-function NoActiveSprint() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const create = useCreateSprint()
-  const error = create.error instanceof ApiError ? create.error : null
-
+function NoSprint({ title, description }: { title: string; description: string }) {
   return (
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <CalendarRangeIcon />
         </EmptyMedia>
-        <EmptyTitle>{t("sprints.noCurrentTitle")}</EmptyTitle>
-        <EmptyDescription>{t("sprints.noCurrentDescription")}</EmptyDescription>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error.message}</AlertDescription>
-          </Alert>
-        ) : null}
-        <Button
-          disabled={create.isPending}
-          onClick={() =>
-            create.mutate(undefined, {
-              onSuccess: (sprint) => {
-                if (sprint.id) {
-                  navigate(`/sprints/${sprint.id}`)
-                }
-              },
-            })
-          }
-        >
-          {create.isPending ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
-          {t("sprints.create")}
-        </Button>
-      </EmptyContent>
     </Empty>
   )
 }
 
-function SprintSection({ id }: { id: string }) {
-  const { t } = useTranslation()
+/** Dates and removal of the sprint itself; only offered while planning. */
+function SprintEditor({ sprint }: { sprint: Sprint }) {
+  const navigate = useNavigate()
+  const remove = useDeleteSprint()
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <SprintInterval key={sprint.id} sprint={sprint} />
+      <InlineDelete
+        isPending={remove.isPending}
+        onConfirm={() =>
+          remove.mutate(sprint.id!, {
+            onSuccess: () => {
+              clearLastSprintId()
+              navigate("/sprints")
+            },
+          })
+        }
+      />
+    </div>
+  )
+}
+function SprintRouteSync({ id }: { id: string }) {
   const sprint = useSprint(id)
   const sprintId = sprint.data?.id
 
@@ -254,29 +219,14 @@ function SprintSection({ id }: { id: string }) {
     }
   }, [id, sprint.data, sprint.isSuccess])
 
-  if (sprint.isPending) {
-    return null
+  if (sprint.isSuccess && sprint.data === null && id !== "current") {
+    return <Navigate to="/sprints" replace />
   }
 
-  if (sprint.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>
-          {sprint.error instanceof ApiError ? sprint.error.message : t("common.error")}
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
-  if (sprint.data === null) {
-    return id === "current" ? <NoActiveSprint /> : <Navigate to="/sprints" replace />
-  }
-
-  return <SprintDetails key={sprint.data.id} sprint={sprint.data} />
+  return null
 }
 
 function DefaultSprintRedirect() {
-  const { t } = useTranslation()
   const today = todayLocal()
   const current = useSprint("current", today)
   const needClosest = current.isSuccess && current.data === null
@@ -287,33 +237,12 @@ function DefaultSprintRedirect() {
     return null
   }
 
-  if (current.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>
-          {current.error instanceof ApiError ? current.error.message : t("common.error")}
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
   if (current.data?.id) {
     return <Navigate to={`/sprints/${current.data.id}`} replace />
   }
 
   if (previous.isPending || next.isPending) {
     return null
-  }
-
-  if (previous.isError || next.isError) {
-    const error = previous.error ?? next.error
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>
-          {error instanceof ApiError ? error.message : t("common.error")}
-        </AlertDescription>
-      </Alert>
-    )
   }
 
   const closest = closestSprint(previous.data ?? null, next.data ?? null, today)
@@ -327,97 +256,173 @@ function DefaultSprintRedirect() {
 export function SprintsPage() {
   const { id } = useParams()
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const list = useSprintList()
   const create = useCreateSprint()
+  const sprintQuery = useSprint(id ?? "current", undefined, Boolean(id))
+  const completion = useTaskCompletion({ moves: true })
+  const [centerNonce, setCenterNonce] = useState(0)
+  const [planning, setPlanning] = useState(false)
+  const [scope, setScope] = useState<TaskScope>(EMPTY_SCOPE)
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
+  const [createdTaskId, setCreatedTaskId] = useState<string | null>(null)
+  const closeTask = useCallback(() => setSelectedTaskId(null), [])
+  const openCreatedTask = useCallback((taskId: string) => {
+    setCreatedTaskId(taskId)
+    setSelectedTaskId(taskId)
+  }, [])
 
   const sprints = list.data?.pages.flatMap((page) => page.items ?? []) ?? []
-  const createError = create.error instanceof ApiError ? create.error : null
+  const sprint = id ? (sprintQuery.data ?? null) : null
   const lastSprintId = id ? null : readLastSprintId()
-  const navigate = useNavigate()
-  const [centerNonce, setCenterNonce] = useState(0)
 
   if (!id && lastSprintId) {
     return <Navigate to={`/sprints/${lastSprintId}`} replace />
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        {list.isPending ? <Spinner className="size-6" /> : null}
+    <div className="relative flex min-h-0 flex-1">
+      <div className="@container min-w-0 flex-1 overflow-y-auto px-3 pb-6 md:px-6">
+        <div className="flex flex-col gap-3 pt-3 md:pt-5">
+          {list.isPending ? <Spinner className="size-6" /> : null}
 
-        {list.isSuccess && sprints.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CalendarRangeIcon />
-              </EmptyMedia>
-              <EmptyTitle>{t("sprints.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>{t("sprints.emptyDescription")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : null}
-
-        {sprints.length > 0 ? (
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <SprintTimeline
-                sprints={sprints}
-                selectedId={id}
-                centerNonce={centerNonce}
-                hasMore={Boolean(list.hasNextPage)}
-                loadingMore={list.isFetchingNextPage}
-                onLoadMore={() => void list.fetchNextPage()}
-              />
+          {sprints.length > 0 ? (
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SprintTimeline
+                  sprints={sprints}
+                  selectedId={id}
+                  centerNonce={centerNonce}
+                  hasMore={Boolean(list.hasNextPage)}
+                  loadingMore={list.isFetchingNextPage}
+                  onLoadMore={() => void list.fetchNextPage()}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="toolbar"
+                size="sm"
+                className="text-primary hover:text-primary"
+                onClick={() => {
+                  const currentSprint = sprints.find(
+                    (item) => getSprintStatus(item, todayLocal()) === "current"
+                  )
+                  navigate(currentSprint ? `/sprints/${currentSprint.id}` : "/sprints/current")
+                  setCenterNonce((value) => value + 1)
+                }}
+              >
+                {t("sprints.current")}
+              </Button>
             </div>
-            <Button
-              type="button"
-              variant="toolbar"
-              size="sm"
-              className="text-primary hover:text-primary"
-              onClick={() => {
-                const currentSprint = sprints.find(
-                  (sprint) => getSprintStatus(sprint) === "current"
-                )
-                navigate(currentSprint ? `/sprints/${currentSprint.id}` : "/sprints/current")
-                setCenterNonce((value) => value + 1)
-              }}
-            >
-              {t("sprints.current")}
-            </Button>
-          </div>
-        ) : null}
+          ) : null}
 
-        {list.isFetchingNextPage ? <Spinner className="size-6" /> : null}
-      </div>
+          {sprint ? <SprintDaysPanel sprint={sprint} /> : null}
 
-      {id ? <SprintDaysSection id={id} /> : null}
-
-      <div className="flex flex-col gap-2">
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="min-w-0 flex-1" />
-          <div className="flex shrink-0 items-center gap-2">
-            <SprintSettings />
-            <Button
-              size="icon"
-              aria-label={t("sprints.create")}
-              className="size-[30px] bg-chart-2 text-background hover:bg-chart-2/80"
-              disabled={create.isPending}
-              onClick={() => create.mutate()}
-            >
-              {create.isPending ? <Spinner /> : <PlusIcon />}
-            </Button>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {sprint ? <TaskScopeFilter scope={scope} onChange={setScope} /> : null}
+              {sprint && planning ? <SprintEditor sprint={sprint} /> : null}
+              <div className="ml-auto flex items-center gap-2">
+                {sprint ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={planning ? "default" : "toolbar"}
+                    aria-pressed={planning}
+                    onClick={() => setPlanning((value) => !value)}
+                  >
+                    {planning ? (
+                      <CheckIcon data-icon="inline-start" />
+                    ) : (
+                      <ClipboardListIcon data-icon="inline-start" />
+                    )}
+                    {planning ? t("sprints.planning.finish") : t("sprints.planning.start")}
+                  </Button>
+                ) : null}
+                <SprintSettings />
+                <Button
+                  size="icon"
+                  aria-label={t("sprints.create")}
+                  className="size-[30px] bg-chart-2 text-background hover:bg-chart-2/80"
+                  disabled={create.isPending}
+                  onClick={() =>
+                    create.mutate(undefined, {
+                      onSuccess: (created) => navigate(`/sprints/${created.id}`),
+                      onError: (error) => toast.error(error.message),
+                    })
+                  }
+                >
+                  {create.isPending ? <Spinner /> : <PlusIcon />}
+                </Button>
+              </div>
+            </div>
+            <Separator />
           </div>
         </div>
-        <Separator />
 
-        {createError ? (
-          <Alert variant="destructive">
-            <AlertDescription>{createError.message}</AlertDescription>
+        {sprint ? (
+          <>
+            <div className="sticky top-0 z-10">
+              <SprintGoals
+                key={sprint.id}
+                sprintId={sprint.id!}
+                editing={planning}
+                onEdit={() => setPlanning(true)}
+              />
+            </div>
+            <div className="flex flex-col gap-5 pt-4">
+              {planning ? (
+                <SprintPlanning
+                  sprint={sprint}
+                  scope={scope}
+                  selectedId={selectedTaskId}
+                  completion={completion}
+                  onOpen={setSelectedTaskId}
+                  onCreated={openCreatedTask}
+                />
+              ) : (
+                <>
+                  <SprintCharts sprint={sprint} />
+                  <SprintBoard
+                    sprint={sprint}
+                    scope={scope}
+                    selectedId={selectedTaskId}
+                    completion={completion}
+                    onOpen={setSelectedTaskId}
+                    onPlan={() => setPlanning(true)}
+                  />
+                </>
+              )}
+            </div>
+          </>
+        ) : null}
+
+        {list.isSuccess && sprints.length === 0 ? (
+          <NoSprint title={t("sprints.emptyTitle")} description={t("sprints.emptyDescription")} />
+        ) : null}
+        {sprints.length > 0 && id === "current" && sprintQuery.data === null ? (
+          <NoSprint
+            title={t("sprints.noCurrentTitle")}
+            description={t("sprints.noCurrentDescription")}
+          />
+        ) : null}
+        {list.isError || sprintQuery.isError ? (
+          <Alert variant="destructive" className="mt-4">
+            <AlertDescription>{t("common.error")}</AlertDescription>
           </Alert>
         ) : null}
       </div>
 
-      {id ? <SprintSection id={id} /> : <DefaultSprintRedirect />}
+      {selectedTaskId ? (
+        <TaskPanel
+          taskId={selectedTaskId}
+          focusName={selectedTaskId === createdTaskId}
+          onToggle={completion.toggle}
+          onClose={closeTask}
+        />
+      ) : null}
+
+      {id ? <SprintRouteSync id={id} /> : <DefaultSprintRedirect />}
     </div>
   )
 }

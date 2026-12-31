@@ -17,11 +17,14 @@ import { CalendarSidebar } from "@/stats/calendar/calendar-sidebar"
 import { DraftPanel, type Draft } from "@/stats/calendar/draft-panel"
 import type { StatFormValues } from "@/stats/calendar/stat-form"
 import { StatPanel } from "@/stats/calendar/stat-panel"
+import { DragGhost } from "@/stats/calendar/drag-ghost"
+import { TaskTemplates } from "@/stats/calendar/task-templates"
 import type { DragPreview } from "@/stats/calendar/use-drag-create"
+import { useDragTask } from "@/stats/calendar/use-drag-task"
 import { cn } from "@/lib/utils"
 import { useCategoryColor } from "@/stats/stat-colors"
 import { editStat, useStatsWithDrafts, type StatPatch } from "@/stats/stat-editor"
-import { shiftDate, weekStartOf } from "@/stats/stat-time"
+import { endOf, shiftDate, timePart, weekStartOf } from "@/stats/stat-time"
 import {
   useCreateStat,
   useDeleteStat,
@@ -29,6 +32,7 @@ import {
   useStatsWeeks,
   type Stat,
 } from "@/stats/use-stats"
+import type { Task } from "@/tasks/use-tasks"
 
 const NARROW_WIDTH_PX = 1100
 const DATA_DEBOUNCE_MS = 120
@@ -72,7 +76,7 @@ function useDebounced<T>(value: T, delay: number) {
 }
 
 function newDraft(preview: DragPreview, committed: boolean): Draft {
-  return { name: "", categoryId: null, description: null, ...preview, committed }
+  return { name: "", categoryId: null, description: null, taskId: null, ...preview, committed }
 }
 
 /** Fields the user changed while the event was being created. */
@@ -88,6 +92,9 @@ function changesSince(created: Stat, draft: Draft): StatPatch {
   }
   if (draft.categoryId !== (created.categoryId ?? null)) {
     patch.categoryId = draft.categoryId
+  }
+  if (draft.taskId !== (created.taskId ?? null)) {
+    patch.taskId = draft.taskId
   }
   if (draft.startAt !== created.startAt) {
     patch.startAt = draft.startAt
@@ -106,6 +113,7 @@ function toInput(stat: Stat) {
     categoryId: stat.categoryId ?? null,
     startAt: stat.startAt!,
     durationMinutes: stat.durationMinutes!,
+    taskId: stat.taskId ?? null,
   }
 }
 
@@ -212,6 +220,7 @@ export function StatsCalendar() {
         categoryId: source.categoryId,
         startAt: source.startAt,
         durationMinutes: source.durationMinutes,
+        taskId: source.taskId,
       })
       const latest = draftRef.current ?? source
       const nameInput = document.querySelector<HTMLInputElement>("[data-stat-name]")
@@ -237,6 +246,29 @@ export function StatsCalendar() {
       creatingRef.current = false
     }
   }
+
+  async function createFromTask(task: Task, target: DragPreview) {
+    handleDraftCancel()
+
+    try {
+      const created = await createStat({
+        name: task.name ?? null,
+        description: null,
+        categoryId: task.categoryId ?? null,
+        taskId: task.id!,
+        ...target,
+      })
+      setSelectedId(created.id!)
+      toast(t("stats.calendar.created"), {
+        duration: UNDO_TOAST_MS,
+        action: { label: t("stats.calendar.undo"), onClick: () => void undoCreate(created.id!) },
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("common.error"))
+    }
+  }
+
+  const taskDrag = useDragTask((task, target) => void createFromTask(task, target))
 
   function handleDraftFieldChange(patch: Partial<StatFormValues>) {
     const current = draftRef.current
@@ -414,7 +446,25 @@ export function StatsCalendar() {
         onToday={() => goTo(weekStartOf(todayLocal()))}
         onShiftWeeks={(weeks) => goTo(shiftDate(visible.first, weeks * 7))}
         onSelectDate={(date) => goTo(weekStartOf(date))}
-      />
+      >
+        <TaskTemplates
+          firstDay={loadedDays.first}
+          lastDay={loadedDays.last}
+          onTaskPointerDown={taskDrag.onPointerDown}
+        />
+      </CalendarSidebar>
+      {taskDrag.drag ? (
+        <DragGhost
+          grab={taskDrag.drag.grab}
+          label={taskDrag.drag.task.name || t("tasks.untitled")}
+          interval={
+            taskDrag.preview
+              ? `${timePart(taskDrag.preview.startAt)}–${timePart(endOf(taskDrag.preview.startAt, taskDrag.preview.durationMinutes))}`
+              : ""
+          }
+          color={colorOf(taskDrag.drag.task.categoryId)}
+        />
+      ) : null}
       <div className="relative flex min-w-0 flex-1 flex-col">
         {loaded.isError ? (
           <Alert
@@ -431,7 +481,7 @@ export function StatsCalendar() {
           selectedId={selectedId}
           categoryNames={categoryNames}
           colorOf={colorOf}
-          draft={draft}
+          draft={taskDrag.preview ?? draft}
           onSelect={handleSelect}
           onDraftChange={handleDraftPreview}
           onDraftCommit={handleDraftCommit}

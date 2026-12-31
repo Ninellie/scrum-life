@@ -45,6 +45,7 @@ function StatPanelBody({ stat, focusRequested, onFocusHandled, onDelete }: StatP
         startAt: view.startAt!,
         durationMinutes: view.durationMinutes!,
         description: view.description ?? null,
+        taskId: view.taskId ?? null,
       }}
       error={editor.error}
       onChange={editor.edit}

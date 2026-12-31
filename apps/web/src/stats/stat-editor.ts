@@ -26,7 +26,7 @@ type Entry = {
   error: Error | null
 }
 
-const STRUCTURAL_FIELDS = ["startAt", "durationMinutes", "categoryId"] as const
+const STRUCTURAL_FIELDS = ["startAt", "durationMinutes", "categoryId", "taskId"] as const
 
 const entries = new Map<string, Entry>()
 const listeners = new Set<() => void>()
@@ -63,6 +63,7 @@ function toInput(stat: Stat, patch: StatPatch): StatInput {
     categoryId: stat.categoryId ?? null,
     startAt: stat.startAt!,
     durationMinutes: stat.durationMinutes!,
+    taskId: stat.taskId ?? null,
     ...patch,
   }
 }

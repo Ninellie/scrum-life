@@ -15,6 +15,7 @@ import { api } from "@/api/client"
 import type { components } from "@/api/schema"
 import type { ResolvedStatFilters } from "@/stats/stat-filters"
 import { overlapsPeriod, shiftDate } from "@/stats/stat-time"
+import { invalidateTaskData } from "@/tasks/use-tasks"
 
 export type Stat = components["schemas"]["StatDto"]
 export type StatCategory = components["schemas"]["StatCategoryDto"]
@@ -28,6 +29,7 @@ export type StatInput = {
   categoryId: string | null
   startAt: string
   durationMinutes: number
+  taskId: string | null
 }
 export type StatCategoryInput = {
   name: string
@@ -207,7 +209,11 @@ export function useStatsCount(enabled = true) {
 }
 
 export function invalidateStatData(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: statKeys.all })
+  // Events decide whether a task is started and how much time it took.
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: statKeys.all }),
+    invalidateTaskData(queryClient),
+  ])
 }
 
 /** Replaces the event in every cached list and week range with the version returned by the server. */

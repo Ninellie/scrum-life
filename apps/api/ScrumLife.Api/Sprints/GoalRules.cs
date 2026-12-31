@@ -4,7 +4,7 @@ namespace ScrumLife.Api.Sprints;
 
 public static class GoalRules
 {
-    public const int NameMaxLength = 64;
+    public const int NameMaxLength = 200;
     public const decimal MaxPlannedBudget = 9_999_999_999_999_999.99m;
 
     public static IRuleBuilderOptions<T, string> ValidName<T>(this IRuleBuilder<T, string> rule)

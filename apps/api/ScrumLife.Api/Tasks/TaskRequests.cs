@@ -43,7 +43,7 @@ public class TaskRequestValidator : AbstractValidator<TaskRequest>
     {
         RuleFor(r => r.ProjectId).NotEqual(Guid.Empty).WithMessage("Project is required.");
         RuleFor(r => r.Name).ValidOptionalTaskName();
-        RuleFor(r => r.Description).ValidDescription();
+        RuleFor(r => r.Description).ValidTaskDescription();
         RuleFor(r => r.StoryMinutes)
             .Must(minutes => minutes is null || TaskRules.IsValidStoryMinutes(minutes.Value))
             .WithMessage(
