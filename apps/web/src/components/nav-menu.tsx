@@ -29,7 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/events", labelKey: "nav.events", icon: CalendarClockIcon },
   { to: "/sprints", labelKey: "nav.sprints", icon: CalendarRangeIcon },
   { to: "/projects", labelKey: "nav.projects", icon: FolderKanbanIcon },
-  { to: "/tasks", labelKey: "nav.tasks", icon: ListTodoIcon },
+  { to: "/quests", labelKey: "nav.tasks", icon: ListTodoIcon },
 ]
 
 export function NavMenu() {

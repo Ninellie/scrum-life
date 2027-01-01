@@ -30,7 +30,8 @@ export function App() {
             <Route path="wallet" element={<WalletPage />} />
             <Route path="stats" element={<StatsPage />} />
             <Route path="events" element={<EventsPage />} />
-            <Route path="tasks" element={<TasksPage />} />
+            <Route path="quests" element={<TasksPage />} />
+            <Route path="tasks" element={<Navigate to="/quests" replace />} />
             <Route path="sprints" element={<SprintsPage />} />
             <Route path="sprints/:id" element={<SprintsPage />} />
             <Route path="projects" element={<ProjectsPage />} />
